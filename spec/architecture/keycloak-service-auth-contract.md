@@ -30,7 +30,7 @@ flowchart TD
     end
 
     subgraph Service ["Agent-as-Data Services"]
-        AuthMiddleware["FastAPI / Rust Auth Middleware"]
+        AuthMiddleware["Rust Auth Middleware (Axum / JWKS)"]
         AgentRegistry["Agent & Skill Registry"]
         MCPRouter["MCP Server Endpoints"]
         GovernanceEngine["Governance, Versioning & Audit"]

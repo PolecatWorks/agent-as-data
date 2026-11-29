@@ -279,10 +279,10 @@ type: Tool
 server_name: aad-mcp-server
 transport_type: http                   # http | sse | stdio
 endpoint_config:
-  url: "http://localhost:8082/api/aad-mcp/v1/mcp"
-  description: "Core AAD MCP server"
+  url: "http://localhost:8080/api/aad/v1/mcp"
+  description: "Core AAD in-process MCP server"
   tags: ["mcp", "core"]
-sync_policy: manual                    # optional: manual (default) | auto
+sync_policy: manual                    # optional: manual (default) | lazy_revalidate | interval
 owner_id: "00000000-0000-0000-0000-000000000000"  # optional
 ```
 

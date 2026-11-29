@@ -13,7 +13,7 @@ The **Agent Registry & Execution Engine** in **Agent-As-Data (AAD)** treats AI a
   - `read_groups` (TEXT[]): Array of group names / IDs granted read & discovery access.
   - `write_groups` (TEXT[]): Array of group names / IDs granted modification, refactoring, and deletion permissions.
   - `execute_groups` (TEXT[]): Array of group names / IDs permitted to run/execute the agent.
-- **RBAC Delegation Context Inheritance**: When Agent A delegates to Agent B, the caller's identity (`caller_identity`) is inherited. Child invocation is rejected (`423 Forbidden`) if caller identity lacks `execute_groups` access to Agent B. Pre-delegation guardrails sanitize secrets/PII before cross-team transfer.
+- **RBAC Delegation Context Inheritance**: When Agent A delegates to Agent B, the caller's identity (`caller_identity`) is inherited. Child invocation is rejected (`403 Forbidden`) if caller identity lacks `execute_groups` access to Agent B. Pre-delegation guardrails sanitize secrets/PII before cross-team transfer.
 - **Immutable Revisions**: Any modification increments the agent's version counter and creates an immutable snapshot in `agent_revisions`, ensuring execution determinism.
 - **Automated Entity Embeddings Synchronization & Purge**: Creation (`POST /agents`) and modification (`PUT /agents/:id`) automatically synchronize agent name, description, and persona prompt content to `entity_embeddings`. Deletion or archiving (`DELETE /agents/:id`) automatically purges associated embeddings so that retired agents are omitted from discovery. Record-level manual synchronization remains accessible via the agent detail action bar (`POST /agents/:id/sync-embeddings`).
 
@@ -187,16 +187,15 @@ The dedicated [MCP Server Container (`aad-mcp-container`)](./mcp-server-containe
 - **Automated Test Flow**: Registration -> Eager `tools/list` discovery -> Verification of cached schema in `tools` table -> Direct verification via `/test` -> Execution via agent turn -> Verifying greeting in LLM response.
 
 ### 4. Semantic RAG Discovery
-- **Vector Embeddings**: Generates embeddings for agent definitions and tags in `agent_embeddings` (`pgvector`).
+- **Vector Embeddings**: Generates embeddings for agent definitions and tags in `entity_embeddings` (`pgvector`).
 - **Prompt Search**: Endpoint `POST /{{api_prefix}}/v1/agents/search` returns the top `n` most relevant agents for a natural language task description.
-- **Embeddings Synchronization**: A manual sync button located on the top bar of the Agents and Skills registries. When triggered, the system processes and separates the embeddings for the entity's `name`, `description`, and `prompt` (`agent_definition` or `definition`) into distinct vectordb entries (or graph nodes). This granular separation improves the retrieval system's ability to locate the most appropriate skill or agent based on specific context matching.
+- **Automated Embeddings Synchronization (Zero Manual Top-Bar Sync Button)**: BREAD mutations (`POST`/`PUT`/`DELETE`) automatically synchronize and purge separate embeddings for the entity's `name`, `description`, and `prompt` (`agent_definition` or `definition`) in `entity_embeddings`.
 
 ### 5. Execution Engine & Guardrails
 - **Synchronous / Streaming**: Immediate execution (`POST /{{api_prefix}}/v1/agents/:id/execute`, `POST /{{api_prefix}}/v1/skills/:id/execute`, and `POST /{{api_prefix}}/v1/agents/search-and-execute`) streaming output tokens and tool calls via SSE.
 - **Asynchronous Execution Jobs**: Job queue creation (`POST /{{api_prefix}}/v1/executions`) and status tracking (`GET /{{api_prefix}}/v1/executions/:id`) for long-running agent workflows.
-- **AI Execution via Rig & Local Ollama Runtime**:
-  - The backend integrates `rig-core` with the Ollama provider (`rig_core::providers::ollama::Client`).
-  - Configured for local testing against Ollama (`http://localhost:11434` or environment-configured `OLLAMA_API_BASE_URL`), defaulting to `qwen2.5-coder:14b` (or the model declared in the agent's `model` field).
+- **AI Execution via Rig & Configured LLM Provider**:
+  - The backend integrates `rig-core` with the configured LLM provider from `AppConfig` (loaded at startup with `AAD_BE__` overrides — zero direct runtime environment variables or hardcoded model defaults).
   - Injects the agent's `agent_definition` (system prompt) or skill's `definition` as the completion instructions, passing the user prompt through Rig's completion agent pipeline.
   - Returns the final LLM response text along with execution logs and guardrail validation status for live developer inspection.
 ### 6. Agent Refactoring & Compression Engine
