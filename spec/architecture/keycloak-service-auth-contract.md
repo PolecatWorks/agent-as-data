@@ -1,7 +1,10 @@
-# Agent-as-Data Keycloak Client Claims, Governance & Registry Security PRD
+# Architecture Contract: Agent-as-Data Keycloak Client Claims, Governance & Registry Security
+
+> [!NOTE]
+> **Canonical Ecosystem Contract**: Ecosystem-wide OIDC/PKCE login, realm groups (`DataAgentAdmins`, `DataAgentUsers`), and token broadcast are canonically owned by **`PolecatWorks/Mfe-shell`** (`spec/architecture/keycloak-oidc-and-claims-contract.md`). This document defines the **Agent-as-Data** service-specific JWKS validation, `agent-as-data-api` governance roles, and `agent-as-data-sa` M2M bindings.
 
 ## Overview
-This PRD defines the authentication, authorization, and claims management architecture for **Agent-as-Data (`agent-as-data`, `mcp-server-container`, `agent-ui-testing-kit`)**.
+This architecture contract defines the authentication, authorization, and claims management architecture for **Agent-as-Data (`aad-be-container`, `aad-fe-container`)**.
 
 It specifies:
 1. **Resource Server Protection (`agent-as-data-api`)**: Enforcing OIDC token verification via Keycloak JWKS on all registry APIs, skill definitions, and MCP endpoints.

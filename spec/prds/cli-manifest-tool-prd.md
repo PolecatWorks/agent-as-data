@@ -15,7 +15,7 @@ Related PRDs:
 - [Master PRD](./agent-as-data-prd.md)
 - [Agent Registry & Execution PRD](./agent-registry-execution-prd.md)
 - [Skills Registry Tools PRD](./skills-registry-tools-prd.md)
-- [Keycloak Claims & Service Auth PRD](./keycloak-claims-and-service-auth-prd.md)
+- [Keycloak Service Auth Contract](../architecture/keycloak-service-auth-contract.md)
 
 ---
 
