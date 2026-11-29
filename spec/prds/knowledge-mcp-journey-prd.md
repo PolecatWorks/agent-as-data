@@ -1,5 +1,11 @@
 # Product Requirements Document: Knowledge Base MCP Journey
 
+- **Status**: `deprecated`
+- **Superseded By**: [`knowledge-data-system-prd.md`](./knowledge-data-system-prd.md) and [`spec/specs/31-knowledge-mcp-journey-spec.md`](../specs/31-knowledge-mcp-journey-spec.md)
+
+> [!WARNING]
+> Subsumed by [`knowledge-data-system-prd.md`](./knowledge-data-system-prd.md) and the unified in-process MCP server (`spec/specs/45-unified-aad-mcp-and-container-consolidation-spec.md`). Preserved for historical auditability only.
+
 ## 1. Introduction
 
 This document outlines the product requirements for enabling an AI agent (or external systems) to interface with the platform's knowledge base via the Model Context Protocol (MCP). The goal is to provide a complete BREAD (Browse, Read, Edit, Add, Delete) and Search journey over knowledge nodes so that an agent can autonomously manage and retrieve knowledge.

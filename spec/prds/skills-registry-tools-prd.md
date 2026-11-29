@@ -1,5 +1,11 @@
 # Skills Registry Tools PRD
 
+- **Status**: `deprecated`
+- **Superseded By**: [`agent-registry-execution-prd.md`](./agent-registry-execution-prd.md) and [`spec/specs/12-skills-tools-spec.md`](../specs/12-skills-tools-spec.md)
+
+> [!WARNING]
+> Subsumed by [`agent-registry-execution-prd.md`](./agent-registry-execution-prd.md) and [`12-skills-tools-spec.md`](../specs/12-skills-tools-spec.md). Preserved for historical auditability only.
+
 ## Overview
 This PRD defines a set of backend tools to allow the Agent-As-Data LLM threads (Workbench) to query and view platform `skills`.
 

@@ -1,7 +1,10 @@
 # Unified AAD MCP Server PRD (Consolidated from `aad-mcp-container`)
 
-> [!IMPORTANT]
-> **Architectural Consolidation**: The standalone `aad-mcp-container` binary, its separate Helm chart (`charts/agent-as-data-mcp`), its mock back-office tools, and the legacy `KnowledgeMcpServer` (`/knowledge/mcp` route) have been **removed** to uphold the PolecatWorks **single-backend-per-repository** architecture (matching `Graphrag` and `data-engine`). All Agent-As-Data (AAD) Model Context Protocol (MCP) capabilities—including all 6 Knowledge Base & Graph tools—are now served exclusively **in-process** by [`aad-be-container`](./agent-as-data-prd.md) at `POST /mcp`, `POST {api_prefix}/mcp` (`/api/aad/v1/mcp`), and `POST /api/v1/mcp`, and are also exposed directly to internal workbench agents via in-process `rig` tools.
+- **Status**: `deprecated`
+- **Superseded By**: [`agent-as-data-prd.md`](./agent-as-data-prd.md) and [`spec/specs/45-unified-aad-mcp-and-container-consolidation-spec.md`](../specs/45-unified-aad-mcp-and-container-consolidation-spec.md)
+
+> [!WARNING]
+> **Deprecated — Standalone `aad-mcp-container` Removed**: The standalone `aad-mcp-container` binary, its separate Helm chart (`charts/agent-as-data-mcp`), its mock back-office tools, and the legacy `KnowledgeMcpServer` (`/knowledge/mcp` route) have been **removed** to uphold the PolecatWorks **single-backend-per-repository** architecture (matching `Graphrag` and `data-engine`). All Agent-As-Data (AAD) MCP capabilities—including all 6 Knowledge Base & Graph tools—are now served exclusively **in-process** by [`aad-be-container`](./agent-as-data-prd.md) at `POST /mcp`, `POST {api_prefix}/mcp` (`/api/aad/v1/mcp`), and `POST /api/v1/mcp`. The remaining body below is retained solely for historical auditability of the retired standalone container design.
 
 ## Overview
 This document defines the requirements, architecture, and tool contracts for the **Unified Agent-As-Data Model Context Protocol (MCP) Server** embedded directly within `aad-be-container`.
