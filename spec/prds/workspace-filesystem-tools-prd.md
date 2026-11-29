@@ -73,9 +73,9 @@ sequenceDiagram
 ## Core Features & Tool Specifications
 
 ### 1. Workspace Lifecycle & Isolation
-- **Directory Scaffolding**: Upon creation of a `Thread` (via `POST /{{api_prefix}}/v1/threads/create` or lazy access), the system automatically provisions `/tmp/workspace/<thread_id>`.
+- **Directory Scaffolding**: Upon creation of a `Bench` (or lazy access by a scoped `Thread`), the system automatically provisions `/tmp/workspace/benches/<bench_id>`.
 - **Idempotency**: Directory creation must be idempotent (`create_dir_all`).
-- **Security Boundary**: All file operations must be validated against `resolve_safe_path` to guarantee canonical paths strictly begin with `/tmp/workspace/<thread_id>/`. Path traversal attempts (`..`, symlink escapes, absolute paths) must be rejected with `PermissionDenied`.
+- **Security Boundary**: All file operations must be validated against `resolve_safe_path` to guarantee canonical paths strictly begin with `/tmp/workspace/benches/<bench_id>/`. Path traversal attempts (`..`, symlink escapes, absolute paths) must be rejected with `PermissionDenied`.
 
 ### 2. Filesystem Tool Interfaces (`Tool` Trait)
 
@@ -117,12 +117,12 @@ flowchart TD
    let agent = client
        .agent(&config.llm.model)
        .preamble("You are a workspace assistant operating within an isolated developer workspace directory.")
-       .tool(ListFilesTool { thread_id })
-       .tool(ReadFileTool { thread_id })
-       .tool(WriteFileTool { thread_id })
-       .tool(ReplaceInFileTool { thread_id })
-       .tool(DeleteFileTool { thread_id })
-       .tool(RenameFileTool { thread_id })
+       .tool(ListFilesTool { bench_id })
+       .tool(ReadFileTool { bench_id })
+       .tool(WriteFileTool { bench_id })
+       .tool(ReplaceInFileTool { bench_id })
+       .tool(DeleteFileTool { bench_id })
+       .tool(RenameFileTool { bench_id })
        .max_turns(5)
        .build();
    ```
@@ -138,9 +138,9 @@ flowchart TD
 4. **Turn Budgeting & Adaptive Timeout**:
    - Configure `.max_turns(5)` (or higher) to give the model headroom to call multiple tools sequentially.
    - Configure execution timeouts respecting `config.llm.timeout` without artificial clamps that prematurely abort live model inference.
-5. **Instructive Error Feedback & Dynamic Fallback**:
+5. **Instructive Error Feedback & Explicit Failure (Zero Silent Fallback)**:
    - When a tool fails (e.g. file does not exist), return clear contextual guidance (e.g. `File 'notes.txt' not found. Available workspace files are: ['todo.md', 'draft.txt']`) so the model can adjust arguments on the next turn.
-   - If the LLM service is temporarily offline, fallback processing must dynamically interpret the specific user question and workspace state rather than echoing static strings.
+   - If the LLM service is unreachable or returns an error, surface an explicit error status and telemetry log to the caller rather than silently falling back to synthetic responses.
 6. **Structured Tool Execution Presentation (No Raw JSON Dumps)**:
    - Tool execution results returned to the user must never dump raw, unformatted JSON blocks (e.g. ```` ```json {"success": true, ...} ``` ````).
    - Structured tool outputs (such as `{ "success": bool, "message": String }` from `write_file`, `replace_in_file`, `delete_file`, `rename_file`, `update_bench_memory`) must be clearly articulated with their execution status and message.

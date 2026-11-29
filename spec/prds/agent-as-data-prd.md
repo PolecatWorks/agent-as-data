@@ -27,7 +27,7 @@ Agent-As-Data (AAD) is an enterprise-grade declarative platform and specificatio
 - **Vector Embeddings**: Automated embedding generation for agent definitions, descriptions, and tags stored in `pgvector`.
 - **Top-N Semantic Discovery**: Endpoint `POST /{{api_prefix}}/v1/agents/search` accepting a request context string and `n` parameter to return the top `n` nearest match agents sorted by cosine similarity score.
 - **Hybrid Search**: Combine semantic vector queries with explicit tag and capability filters.
-- **Embeddings Synchronization**: A new action button on the top bar for Agent and Skill views enables on-demand synchronization of embeddings. This process generates separate vector embeddings (potentially represented as graph nodes) for the entity's `name`, `description`, and `prompt` (`agent_definition` or `definition`), allowing finer-grained semantic discovery.
+- **Automated Embeddings Synchronization**: BREAD mutations (`POST`/`PUT`/`DELETE`) automatically synchronize and purge separate vector embeddings for the entity's `name`, `description`, and `prompt` (`agent_definition` or `definition`) in `entity_embeddings`, eliminating the need for a manual top-bar sync button.
 - **Agent Context View**: A dedicated UI view allowing users to input context text. Hitting enter performs a RAG-based search against the vector database to score and select the best matching agents and skills, utilizing the separated embeddings to improve match relevance.
 
 ### 3. Knowledge System (RAG + Graph Store)
@@ -162,22 +162,22 @@ flowchart TD
   3. *Conceptual Cohesion & Semantic Fit Scoring*: Evaluates vector similarity (`pgvector`) across parent and sub-agent prompt definitions to ensure referenced sub-agents conceptually fit the referring domain context.
 - **Diagnostic Compilation Report**: Emits structured diagnostic messages (`status: "clean"` or `status: "compilation_errors"`) with line-level warning codes (e.g. `ERR_CIRCULAR_DELEGATION`, `WARN_LOW_SEMANTIC_FIT`, `ERR_SCHEMA_MISMATCH`).
 
-### 17. Local Developer Mock LLM Engine & Offline Testing Provider
+### 16. Local Developer Mock LLM Engine & Offline Testing Provider
 - **Offline / Mock Provider (`model: { "provider": "mock" }`)**: Internal deterministic execution engine returning pre-recorded token streams and mock tool call events for local unit testing, CI pipelines, and offline testing without live LLM API keys. *Note: The mock provider strictly mocks LLM inferences only; all REST, MCP, and WebSocket endpoints continue to enforce strict fail-closed Keycloak JWKS Bearer token verification per the zero-fake-auth architecture.*
 
-### 18. Execution Webhook Subscriptions & Push Notifications
+### 17. Execution Webhook Subscriptions & Push Notifications
 - **Completion Webhooks (`POST /{{api_prefix}}/v1/executions`)**: Optional `webhook_url` parameter on async execution requests. AAD dispatches a signed HTTP POST event payload upon job completion or guardrail failure.
 
-### 19. Remote Tool Authentication & Secret Management
+### 18. Remote Tool Authentication & Secret Management
 - **Encrypted Secret Credentials**: Remote tool configurations in `tools.endpoint_config` support encrypted bearer tokens and API keys stored in environment secrets (`auth_secret_name`).
 - **Secret-Aware Subagents**: When an agent spawns a sub-agent with a delegated remote tool, required auth credentials are automatically injected into the child process without exposing them to the parent LLM.
 
-### 20. Database Migration Runner, Reversible Migrations & Seed Engine
+### 19. Database Migration Runner, Reversible Migrations & Seed Engine
 - **Automated Migration Runner**: Container startup executes `sqlx` database migrations from `/migrations`, populating base traits (`SecurityAuditor`, `CodeReviewer`) and default guardrail templates.
 - **Mandatory Reversible Migrations (`.up.sql` & `.down.sql`)**: Every schema migration MUST strictly consist of paired forward (`<version>_<name>.up.sql`) and reverse (`<version>_<name>.down.sql`) SQL migration files. Reverse migrations provide deterministic rollback capabilities in the event of bad updates or deployment rollbacks.
 
 
-### 21. HaMS Sidecar Health Monitoring, Lifecycle Management, Prometheus Metrics & Fail-Fast Validation
+### 20. HaMS Sidecar Health Monitoring, Lifecycle Management, Prometheus Metrics & Fail-Fast Validation
 - **Out-of-Band HaMS Probes (`hams`)**: Runs a dedicated sidecar health listener on port `8079` exposing `/ready` (readiness probe via `ProbeManual`), `/alive` (liveness probe), and Prometheus metrics scraping.
 - **Unified Graceful Shutdown Handling**: Hooks the HaMS shutdown callback (triggered by `SIGINT`/`SIGTERM` OS signals or `/shutdown` endpoint) to a Tokio `tokio_util::sync::CancellationToken`. This token triggers Axum's `.with_graceful_shutdown()`, draining active HTTP connections before cleanly stopping the HaMS agent and closing database pools.
 - **Prometheus Telemetry & C-FFI Bridge**: Instruments incoming API requests via `axum-prometheus` (`PrometheusMetricLayer`) and exports Prometheus metrics directly through the HaMS listener using safe closure callbacks (`register_prometheus_closure`) and C-FFI bridge callbacks (`prometheus_response_mystate`, `prometheus_response_free`). HaMS is explicitly deregistered from Prometheus upon shutdown.
@@ -333,7 +333,7 @@ To prevent common architecture anti-patterns and performance degradation, AAD in
   - `POST /{{api_prefix}}/v1/threads/{id}/fs/write`, `GET /{{api_prefix}}/v1/threads/{id}/fs/read/{filepath}`, `POST /{{api_prefix}}/v1/threads/{id}/fs/list`, `POST /{{api_prefix}}/v1/threads/{id}/fs/delete`: Isolated per-thread workspace filesystem operations.
 
 > [!NOTE]
-> The following endpoints are **planned but not yet implemented**: `GET /{{api_prefix}}/v1/agents/visualize` (Mermaid/graph output), `GET /{{api_prefix}}/v1/analytics/usage` (telemetry), `GET /{{api_prefix}}/v1/skills/guidance` (skill vs agent guidance), native MCP server transport.
+> The following endpoints are **planned but not yet implemented**: `GET /{{api_prefix}}/v1/agents/visualize` (Mermaid/graph output), `GET /{{api_prefix}}/v1/analytics/usage` (telemetry), `GET /{{api_prefix}}/v1/skills/guidance` (skill vs agent guidance).
 
 
 ## System Overview Architecture
@@ -343,12 +343,11 @@ graph TD
     subgraph Clients["AI Clients & IDE Tools"]
         IDE["Cursor / Antigravity IDE"]
         Claude["Claude Desktop"]
-        APIClient["REST / gRPC Clients"]
+        APIClient["REST / MCP Clients"]
     end
 
-    subgraph AAD["Agent-As-Data Ecosystem"]
-        MCP["MCP Server Container (aad-mcp-container)"]
-        REST["Backend Engine (aad-be-container)"]
+    subgraph AAD["Agent-As-Data Ecosystem (Single Backend)"]
+        REST["Backend Engine (aad-be-container)\nREST + In-Process MCP (/mcp, /api/aad/v1/mcp)"]
         Guardrails["Incoming & Outgoing Guardrails"]
         ExecEngine["Agent Execution Engine (Sync & Async)"]
     end
@@ -356,15 +355,15 @@ graph TD
     subgraph Storage["PostgreSQL + pgvector"]
         AgentsDB[("agents & agent_revisions")]
         KnowledgeDB[("knowledge_nodes & knowledge_tuples")]
-        VectorDB[("agent_embeddings & knowledge_embeddings")]
+        VectorDB[("entity_embeddings & knowledge_embeddings")]
     end
 
-    IDE <-->|MCP Transport (HTTP/Stdio)| MCP
-    Claude <-->|MCP Transport (HTTP/Stdio)| MCP
+    IDE <-->|MCP HTTP JSON-RPC 2.0| REST
+    Claude <-->|MCP HTTP JSON-RPC 2.0| REST
     APIClient <-->|HTTP / JSON| REST
-
-    MCP <-->|Internal Service / REST| REST
     REST --> Guardrails
+    REST --> ExecEngine
+```
 
 ## Backend Modular Codebase Architecture
 
