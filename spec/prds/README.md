@@ -2,6 +2,8 @@
 
 This directory contains the long-term, persistent Product Requirements Documents (PRDs) defining the architecture, objectives, data models, and features of **Agent-As-Data (AAD)**.
 
+> **Authoring Standard**: All new or refreshed PRDs must follow [`PRD_TEMPLATE.md`](./PRD_TEMPLATE.md) and the document taxonomy in [`AGENTS.md`](../../AGENTS.md).
+
 ## Document Hierarchy & Structure
 
 | Document | Description |
