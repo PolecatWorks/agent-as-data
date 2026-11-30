@@ -6,8 +6,7 @@ metadata:
   namespace: agent-as-data-dev
 spec:
   hosts:
-    - aad.k8s
-    - agent-as-data.k8s
+    - dataagent.k8s
   gateways:
     - istio-ingress/k8s-gateway
     - mesh # applies to all the sidecars in the mesh
