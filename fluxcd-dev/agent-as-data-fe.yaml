@@ -3,7 +3,7 @@ apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
   name: mfe-shell
-  namespace: agent-as-data-dev
+  namespace: data-agent-dev
 spec:
   interval: 10m
   url: oci://ghcr.io/polecatworks/mfe-shell/helm/nginx-view
@@ -15,7 +15,7 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: agent-as-data-fe
-  namespace: agent-as-data-dev
+  namespace: data-agent-dev
 spec:
   releaseName: aad-fe
   chartRef:

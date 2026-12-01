@@ -332,7 +332,7 @@ jobs:
 
       - name: Trigger Rolling Restart
         run: |
-          kubectl rollout restart deployment/aad-fe-nginx-view -n agent-as-data-dev
+          kubectl rollout restart deployment/aad-fe-nginx-view -n data-agent-dev
 
   ci-success:
     name: AAD-FE Docker Success
