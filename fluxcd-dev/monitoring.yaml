@@ -3,7 +3,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: dev-service
-  namespace: agent-as-data-dev
+  namespace: data-agent-dev
   labels:
     release: prometheus-stack
   annotations: {}

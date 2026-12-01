@@ -333,7 +333,7 @@ jobs:
 
       - name: Trigger Rolling Restart
         run: |
-          kubectl rollout restart deployment/agent-as-data-be -n agent-as-data-dev
+          kubectl rollout restart deployment/agent-as-data-be -n data-agent-dev
 
   ci-success:
     name: AAD-BE Docker Success

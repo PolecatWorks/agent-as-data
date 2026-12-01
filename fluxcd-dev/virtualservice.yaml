@@ -3,7 +3,7 @@ apiVersion: networking.istio.io/v1beta1
 kind: VirtualService
 metadata:
   name: agent-as-data
-  namespace: agent-as-data-dev
+  namespace: data-agent-dev
 spec:
   hosts:
     - dataagent.k8s
