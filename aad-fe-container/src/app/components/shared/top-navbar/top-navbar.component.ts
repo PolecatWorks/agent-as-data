@@ -5,6 +5,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { RouterModule } from '@angular/router';
 import { ConceptGuideComponent, ConceptTabMapping } from '../../concept-guide/concept-guide.component';
 import { MatButtonModule } from '@angular/material/button';
+import { AadRoutePipe } from '../../../pipes/aad-route.pipe';
 
 export interface ConceptGuideConfig {
   badge: string;
@@ -23,7 +24,7 @@ export interface ConceptGuideConfig {
 @Component({
   selector: 'app-top-navbar',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatMenuModule, MatButtonModule, RouterModule, ConceptGuideComponent],
+  imports: [CommonModule, MatIconModule, MatMenuModule, MatButtonModule, RouterModule, ConceptGuideComponent, AadRoutePipe],
   templateUrl: './top-navbar.component.html',
   styleUrls: ['./top-navbar.component.scss']
 })

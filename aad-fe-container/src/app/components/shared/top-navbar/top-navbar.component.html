@@ -55,53 +55,53 @@
 <!-- Global App Menu (Hamburger) -->
 <mat-menu #appMenu="matMenu" class="min-w-[240px]">
   <div class="px-4 py-2 text-xs font-bold tracking-wider text-slate-500 uppercase">Core Registries</div>
-  <a mat-menu-item routerLink="/traits">
+  <a mat-menu-item [routerLink]="'/traits' | aadRoute">
     <mat-icon class="text-amber-500">verified</mat-icon>
     <span>Traits Registry</span>
   </a>
-  <a mat-menu-item routerLink="/tools">
+  <a mat-menu-item [routerLink]="'/tools' | aadRoute">
     <mat-icon class="text-rose-500">dns</mat-icon>
     <span>Remote Tools</span>
   </a>
-  <a mat-menu-item routerLink="/skills">
+  <a mat-menu-item [routerLink]="'/skills' | aadRoute">
     <mat-icon class="text-indigo-500">extension</mat-icon>
     <span>Skills Registry</span>
   </a>
-  <a mat-menu-item routerLink="/agents">
+  <a mat-menu-item [routerLink]="'/agents' | aadRoute">
     <mat-icon class="text-blue-500">smart_toy</mat-icon>
     <span>Agents Registry</span>
   </a>
 
   <div class="h-px bg-slate-100 my-1"></div>
   <div class="px-4 py-2 text-xs font-bold tracking-wider text-slate-500 uppercase">Workspaces</div>
-  <a mat-menu-item routerLink="/workbench">
+  <a mat-menu-item [routerLink]="'/workbench' | aadRoute">
     <mat-icon class="text-slate-600">work</mat-icon>
     <span>Workbench</span>
   </a>
-  <a mat-menu-item routerLink="/interactive-testing">
+  <a mat-menu-item [routerLink]="'/interactive-testing' | aadRoute">
     <mat-icon class="text-purple-500">bug_report</mat-icon>
     <span>Interactive Testing Studio</span>
   </a>
-  <a mat-menu-item routerLink="/refactoring-lab">
+  <a mat-menu-item [routerLink]="'/refactoring-lab' | aadRoute">
     <mat-icon class="text-emerald-500">build_circle</mat-icon>
     <span>Refactoring Lab</span>
   </a>
 
   <div class="h-px bg-slate-100 my-1"></div>
   <div class="px-4 py-2 text-xs font-bold tracking-wider text-slate-500 uppercase">Knowledge Base</div>
-  <a mat-menu-item routerLink="/knowledge-inspector">
+  <a mat-menu-item [routerLink]="'/knowledge-inspector' | aadRoute">
     <mat-icon class="text-cyan-600">library_books</mat-icon>
     <span>Knowledge Inspector</span>
   </a>
-  <a mat-menu-item routerLink="/knowledge-explorer">
+  <a mat-menu-item [routerLink]="'/knowledge-explorer' | aadRoute">
     <mat-icon class="text-blue-600">explore</mat-icon>
     <span>Knowledge Explorer</span>
   </a>
-  <a mat-menu-item routerLink="/agent-context">
+  <a mat-menu-item [routerLink]="'/agent-context' | aadRoute">
     <mat-icon class="text-teal-600">search</mat-icon>
     <span>Agent Context Search</span>
   </a>
-  <a mat-menu-item routerLink="/network-visualizer">
+  <a mat-menu-item [routerLink]="'/network-visualizer' | aadRoute">
     <mat-icon class="text-indigo-400">account_tree</mat-icon>
     <span>Network Graph</span>
   </a>

@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { AadRouteService } from '../../../services/aad-route.service';
 import { EmptyStateComponent } from '../../../components/shared/empty-state/empty-state.component';
 
 @Component({
@@ -9,9 +9,9 @@ import { EmptyStateComponent } from '../../../components/shared/empty-state/empt
   templateUrl: './skill-empty.component.html'
 })
 export class SkillEmptyComponent {
-  constructor(private router: Router) {}
+  constructor(private aadRoute: AadRouteService) {}
 
   onCreateNew(): void {
-    this.router.navigate(['/skills/new']);
+    this.aadRoute.navigate(['/skills/new']);
   }
 }

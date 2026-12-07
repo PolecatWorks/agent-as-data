@@ -15,6 +15,7 @@ import {
   ConceptTabMapping,
 } from '../../components/concept-guide/concept-guide.component';
 import { APP_NAV_MENU_ITEMS } from '../../models/navigation';
+import { AadRoutePipe } from '../../pipes/aad-route.pipe';
 
 @Component({
   selector: 'app-refactoring-lab',
@@ -30,6 +31,7 @@ import { APP_NAV_MENU_ITEMS } from '../../models/navigation';
     MatTooltipModule,
     RouterModule,
     ConceptGuideComponent,
+    AadRoutePipe,
   ],
   templateUrl: './refactoring-lab.component.html',
   styleUrl: './refactoring-lab.component.scss',
