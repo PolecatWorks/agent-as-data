@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { TopNavbarComponent } from '../../components/shared/top-navbar/top-navbar.component';
 import { EntitySidebarListComponent } from '../../components/shared/entity-sidebar-list/entity-sidebar-list.component';
+import { AadRouteService } from '../../services/aad-route.service';
 
 
 import { CommonModule } from '@angular/common';
@@ -130,6 +131,8 @@ export class KnowledgeInspectorComponent implements OnInit {
     },
   ];
 
+  private readonly aadRoute = inject(AadRouteService);
+
   constructor(
     private apiService: ApiService,
     private route: ActivatedRoute,
@@ -159,7 +162,7 @@ export class KnowledgeInspectorComponent implements OnInit {
     this.apiService.getKnowledgeNodes().subscribe((nodes) => {
       this.nodes = nodes || [];
       const routeId = this.route.snapshot.paramMap.get('id');
-      if (!routeId && this.nodes.length > 0 && this.router.url.split('?')[0] === '/knowledge-inspector') { this.router.navigate(['/knowledge-inspector', this.nodes[0].id]); } else if (routeId && (!this.selectedNode || this.selectedNode.id !== routeId)) {
+      if (!routeId && this.nodes.length > 0 && this.aadRoute.isAt('/knowledge-inspector')) { this.aadRoute.navigate(['/knowledge-inspector', this.nodes[0].id]); } else if (routeId && (!this.selectedNode || this.selectedNode.id !== routeId)) {
         this.handleRouteSelection(routeId);
       }
     });
@@ -200,7 +203,7 @@ export class KnowledgeInspectorComponent implements OnInit {
     this.derivedConcepts = [];
 
     if (triggerNavigation) {
-      this.router.navigate(['/knowledge-inspector', node.id]);
+      this.aadRoute.navigate(['/knowledge-inspector', node.id]);
     }
 
     // Load tuples
@@ -240,7 +243,7 @@ export class KnowledgeInspectorComponent implements OnInit {
 
   navigateToNodeById(nodeId: string): void {
     if (!nodeId) return;
-    this.router.navigate(['/knowledge-inspector', nodeId]);
+    this.aadRoute.navigate(['/knowledge-inspector', nodeId]);
   }
 
   createNewNode() {
@@ -249,7 +252,7 @@ export class KnowledgeInspectorComponent implements OnInit {
     this.showDeleteConfirm = false;
     this.showMarkdownImport = false;
     this.derivedConcepts = [];
-    this.router.navigate(['/knowledge-inspector']);
+    this.aadRoute.navigate(['/knowledge-inspector']);
     this.nodeForm = {
       topic: '',
       title: '',
@@ -269,7 +272,7 @@ export class KnowledgeInspectorComponent implements OnInit {
     this.importDocumentProposal = null;
     this.saveSourceDocument = true;
     this.importProposals = [];
-    this.router.navigate(['/knowledge-inspector']);
+    this.aadRoute.navigate(['/knowledge-inspector']);
   }
 
   cancelMarkdownImport(): void {
@@ -341,7 +344,7 @@ export class KnowledgeInspectorComponent implements OnInit {
     if (this.selectedNode) {
       this.selectNode(this.selectedNode);
     } else {
-      this.router.navigate(['/knowledge-inspector']);
+      this.aadRoute.navigate(['/knowledge-inspector']);
     }
   }
 
@@ -362,7 +365,7 @@ export class KnowledgeInspectorComponent implements OnInit {
           this.selectedNode = null;
           this.isEditing = false;
           this.showDeleteConfirm = false;
-          this.router.navigate(['/knowledge-inspector']);
+          this.aadRoute.navigate(['/knowledge-inspector']);
         });
     }
   }

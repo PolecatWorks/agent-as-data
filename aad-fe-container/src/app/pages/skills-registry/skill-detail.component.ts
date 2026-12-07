@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { TopNavbarComponent } from '../../components/shared/top-navbar/top-navbar.component';
 import { EntitySidebarListComponent } from '../../components/shared/entity-sidebar-list/entity-sidebar-list.component';
 import { EntityAttachmentManagerComponent } from '../../components/shared/entity-attachment-manager/entity-attachment-manager.component';
+import { AadRouteService } from '../../services/aad-route.service';
 
 
 import { CommonModule } from '@angular/common';
@@ -144,6 +145,8 @@ export class SkillDetailComponent implements OnInit {
   skillSearchQuery: string = '';
   toolSearchQuery: string = '';
 
+  private readonly aadRoute = inject(AadRouteService);
+
   constructor(
     private apiService: ApiService,
     private route: ActivatedRoute,
@@ -257,7 +260,7 @@ export class SkillDetailComponent implements OnInit {
       null,
       2,
     );
-    this.router.navigate(['/skills', skill.id], {
+    this.aadRoute.navigate(['/skills', skill.id], {
       queryParams: keepEdit ? { edit: 'true' } : {},
     });
   }
@@ -288,11 +291,11 @@ export class SkillDetailComponent implements OnInit {
   enableEdit(): void {
     this.isEditing = true;
     if (this.selectedSkill) {
-      this.router.navigate(['/skills', this.selectedSkill.id], {
+      this.aadRoute.navigate(['/skills', this.selectedSkill.id], {
         queryParams: { edit: 'true' },
       });
     } else {
-      this.router.navigate(['/skills'], { queryParams: { edit: 'true' } });
+      this.aadRoute.navigate(['/skills'], { queryParams: { edit: 'true' } });
     }
   }
 
@@ -301,7 +304,7 @@ export class SkillDetailComponent implements OnInit {
       this.selectSkill(this.selectedSkill, false);
     } else {
       this.isEditing = false;
-      this.router.navigate(['/skills'], { queryParams: {} });
+      this.aadRoute.navigate(['/skills'], { queryParams: {} });
     }
   }
 
@@ -438,7 +441,7 @@ export class SkillDetailComponent implements OnInit {
               this.selectSkill(filtered[0]);
             }
           } else {
-            this.router.navigate(['/skills']);
+            this.aadRoute.navigate(['/skills']);
           }
         },
         error: (err) => {
@@ -461,7 +464,7 @@ export class SkillDetailComponent implements OnInit {
             'Close',
             { duration: 3000 },
           );
-          this.router.navigate(['/agents', agent.id]);
+          this.aadRoute.navigate(['/agents', agent.id]);
         },
         error: (err) => {
           this.snackBar.open(

@@ -4,6 +4,8 @@ import { Router, RouterModule } from '@angular/router';
 import { TopNavbarComponent } from '../../../components/shared/top-navbar/top-navbar.component';
 import { EntitySidebarListComponent } from '../../../components/shared/entity-sidebar-list/entity-sidebar-list.component';
 import { ApiService, Skill } from '../../../services/api.service';
+import { AadRouteService } from '../../../services/aad-route.service';
+import { AadRoutePipe } from '../../../pipes/aad-route.pipe';
 import { ConceptTabMapping } from '../../../components/concept-guide/concept-guide.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 @Component({
   selector: 'app-skills-registry-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, TopNavbarComponent, EntitySidebarListComponent, MatIconModule, MatButtonModule, MatTooltipModule],
+  imports: [CommonModule, RouterModule, TopNavbarComponent, EntitySidebarListComponent, MatIconModule, MatButtonModule, MatTooltipModule, AadRoutePipe],
   templateUrl: './skills-registry-layout.component.html'
 })
 export class SkillsRegistryLayoutComponent implements OnInit {
@@ -43,7 +45,8 @@ export class SkillsRegistryLayoutComponent implements OnInit {
 
   constructor(
     private apiService: ApiService,
-    private router: Router
+    private router: Router,
+    private aadRoute: AadRouteService
   ) {}
 
   ngOnInit(): void {
@@ -53,7 +56,10 @@ export class SkillsRegistryLayoutComponent implements OnInit {
   loadSkills(): void {
     this.apiService.getSkills().subscribe({
       next: (skills) => {
-        this.skills = skills; if (this.skills.length > 0 && this.router.url.split('?')[0] === '/skills') { this.router.navigate(['/skills', this.skills[0].id]); }
+        this.skills = skills;
+        if (this.skills.length > 0 && this.aadRoute.isAt('/skills')) {
+          this.aadRoute.navigate(['/skills', this.skills[0].id]);
+        }
       },
       error: (err) => {
         console.error('Failed to load skills', err);
@@ -76,6 +82,6 @@ export class SkillsRegistryLayoutComponent implements OnInit {
   }
 
   createNewSkill(): void {
-    this.router.navigate(['/skills/new']);
+    this.aadRoute.navigate(['/skills/new']);
   }
 }

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EmptyStateComponent } from '../../../components/shared/empty-state/empty-state.component';
-import { Router } from '@angular/router';
+import { AadRouteService } from '../../../services/aad-route.service';
 
 @Component({
   selector: 'app-agent-empty',
@@ -22,9 +22,9 @@ import { Router } from '@angular/router';
   styles: []
 })
 export class AgentEmptyComponent {
-  constructor(private router: Router) {}
+  constructor(private aadRoute: AadRouteService) {}
   
   createNewAgent() {
-    this.router.navigate(['/agents/new']);
+    this.aadRoute.navigate(['/agents/new']);
   }
 }

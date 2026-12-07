@@ -13,6 +13,8 @@ import { EntitySidebarListComponent } from '../../../components/shared/entity-si
 import { ConceptGuideComponent, ConceptTabMapping } from '../../../components/concept-guide/concept-guide.component';
 
 import { ApiService } from '../../../services/api.service';
+import { AadRouteService } from '../../../services/aad-route.service';
+import { AadRoutePipe } from '../../../pipes/aad-route.pipe';
 
 @Component({
   selector: 'app-tool-manager-layout',
@@ -25,7 +27,8 @@ import { ApiService } from '../../../services/api.service';
     MatTooltipModule,
     TopNavbarComponent,
     EntitySidebarListComponent,
-    ConceptGuideComponent
+    ConceptGuideComponent,
+    AadRoutePipe
   ],
   templateUrl: './tool-manager-layout.component.html',
   styleUrl: './tool-manager-layout.component.scss'
@@ -60,7 +63,7 @@ export class ToolManagerLayoutComponent implements OnInit {
     },
   ];
 
-  constructor(private apiService: ApiService, private router: Router) {}
+  constructor(private apiService: ApiService, private router: Router, private aadRoute: AadRouteService) {}
 
   ngOnInit(): void {
     this.loadServers();
@@ -73,7 +76,10 @@ export class ToolManagerLayoutComponent implements OnInit {
   loadServers(): void {
     this.apiService.getTools().subscribe({
       next: (servers) => {
-        this.mcpServers = servers; if (this.mcpServers.length > 0 && this.router.url.split('?')[0] === '/tools') { this.router.navigate(['/tools', this.mcpServers[0].id]); }
+        this.mcpServers = servers;
+        if (this.mcpServers.length > 0 && this.aadRoute.isAt('/tools')) {
+          this.aadRoute.navigate(['/tools', this.mcpServers[0].id]);
+        }
       },
       error: () => {
         this.mcpServers = [];

@@ -8,6 +8,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { AadRoutePipe } from '../../pipes/aad-route.pipe';
 
 export interface ConceptTabMapping {
   icon: string;
@@ -19,7 +20,7 @@ export interface ConceptTabMapping {
 @Component({
   selector: 'app-concept-guide',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatIconModule],
+  imports: [CommonModule, RouterModule, MatIconModule, AadRoutePipe],
   templateUrl: './concept-guide.component.html',
   styleUrls: ['./concept-guide.component.scss'],
 })

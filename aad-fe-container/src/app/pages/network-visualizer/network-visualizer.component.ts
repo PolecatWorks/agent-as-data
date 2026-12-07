@@ -4,8 +4,10 @@ import {
   OnInit,
   ViewChild,
   AfterViewInit,
+  inject,
 } from '@angular/core';
 import { TopNavbarComponent } from '../../components/shared/top-navbar/top-navbar.component';
+import { AadRouteService } from '../../services/aad-route.service';
 import { EntitySidebarListComponent } from '../../components/shared/entity-sidebar-list/entity-sidebar-list.component';
 
 
@@ -131,6 +133,8 @@ export class NetworkVisualizerComponent implements OnInit, AfterViewInit {
   renderError: string | null = null;
   private mermaidReady: boolean = false;
   private diagramCounter = 0;
+
+  private readonly aadRoute = inject(AadRouteService);
 
   constructor(
     private apiService: ApiService,
@@ -291,7 +295,7 @@ export class NetworkVisualizerComponent implements OnInit, AfterViewInit {
   }
 
   selectEntity(entity: SelectableEntity): void {
-    this.router.navigate(['/network-visualizer', entity.type, entity.id]);
+    this.aadRoute.navigate(['/network-visualizer', entity.type, entity.id]);
   }
 
   onDepthChange(): void {
@@ -771,7 +775,7 @@ export class NetworkVisualizerComponent implements OnInit, AfterViewInit {
             url.pathname.startsWith('/network-visualizer/')
           ) {
             event.preventDefault();
-            this.router.navigateByUrl(url.pathname);
+            this.aadRoute.navigateByUrl(url.pathname);
           }
         } catch (e) {
           console.error('Failed to parse link URL in network visualizer:', e);
