@@ -14,7 +14,7 @@
       detailLinkLabel: 'Explore Tool Architecture',
       testIdPrefix: 'tools-concept'
     }">
-    <button primary-action mat-flat-button color="primary" class="!rounded-lg !px-4 !font-bold h-9 mr-2" routerLink="/tools/new">
+    <button primary-action mat-flat-button color="primary" class="!rounded-lg !px-4 !font-bold h-9 mr-2" [routerLink]="'/tools/new' | aadRoute">
       <mat-icon class="mr-1">add</mat-icon> New Tool
     </button>
   </app-top-navbar>
@@ -33,7 +33,7 @@
 
     <ng-template #serverCardTemplate let-s let-collapsed="collapsed">
       <div class="group p-3 rounded-xl border transition-all cursor-pointer bg-white"
-           [routerLink]="['/tools', s.id]"
+           [routerLink]="['/tools', s.id] | aadRoute"
            routerLinkActive="border-indigo-500 shadow-sm ring-1 ring-indigo-500/20"
            [routerLinkActiveOptions]="{exact: true}"
            [class.border-slate-200]="true"

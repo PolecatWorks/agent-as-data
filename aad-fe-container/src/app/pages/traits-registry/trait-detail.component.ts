@@ -2,7 +2,9 @@ import {
   Component,
   OnInit,
   ChangeDetectorRef,
+  inject,
 } from '@angular/core';
+import { AadRouteService } from '../../services/aad-route.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -71,6 +73,8 @@ export class TraitDetailComponent implements OnInit {
   isEditing: boolean = false;
   showDeleteConfirm: boolean = false;
 
+  private readonly aadRoute = inject(AadRouteService);
+
   constructor(
     private snackBar: MatSnackBar,
     private apiService: ApiService,
@@ -117,9 +121,9 @@ export class TraitDetailComponent implements OnInit {
     
     if (!keepEdit) {
       this.isEditing = false;
-      this.router.navigate(['/traits', trait.id]);
+      this.aadRoute.navigate(['/traits', trait.id]);
     } else {
-      this.router.navigate(['/traits', trait.id], { queryParams: { edit: 'true' } });
+      this.aadRoute.navigate(['/traits', trait.id], { queryParams: { edit: 'true' } });
     }
   }
 
@@ -150,7 +154,7 @@ export class TraitDetailComponent implements OnInit {
     if (!this.selectedTraitContract) return;
     this.isEditing = true;
     this.traitForm = JSON.parse(JSON.stringify(this.selectedTraitContract));
-    this.router.navigate(['/traits', this.selectedTraitContract.id], {
+    this.aadRoute.navigate(['/traits', this.selectedTraitContract.id], {
       queryParams: { edit: 'true' },
     });
   }
@@ -158,13 +162,13 @@ export class TraitDetailComponent implements OnInit {
   cancelEdit(): void {
     if (!this.selectedTraitContract) return;
     if (this.selectedTraitContract.id.startsWith('trait-')) {
-      this.router.navigate(['/traits']);
+      this.aadRoute.navigate(['/traits']);
       return;
     }
     
     this.isEditing = false;
     this.traitForm = JSON.parse(JSON.stringify(this.selectedTraitContract));
-    this.router.navigate(['/traits', this.selectedTraitContract.id]);
+    this.aadRoute.navigate(['/traits', this.selectedTraitContract.id]);
   }
 
   confirmDeleteState(): void {
@@ -212,7 +216,7 @@ export class TraitDetailComponent implements OnInit {
       this.isEditing = false;
       this.showDeleteConfirm = false;
       this.selectedTraitContract = null;
-      this.router.navigate(['/traits']);
+      this.aadRoute.navigate(['/traits']);
       this.snackBar.open('Removed temporary trait definition', 'Close', { duration: 3000 });
       return;
     }
@@ -222,7 +226,7 @@ export class TraitDetailComponent implements OnInit {
         this.isEditing = false;
         this.showDeleteConfirm = false;
         this.selectedTraitContract = null;
-        this.router.navigate(['/traits']);
+        this.aadRoute.navigate(['/traits']);
         this.snackBar.open('Trait contract deleted successfully', 'Close', { duration: 3000 });
       },
       error: (err: any) => {

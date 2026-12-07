@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { TopNavbarComponent } from '../../components/shared/top-navbar/top-navbar.component';
+import { AadRouteService } from '../../services/aad-route.service';
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -72,6 +73,8 @@ export class AgentContextComponent {
   searchResults: any[] = [];
   isSearching: boolean = false;
 
+  private readonly aadRoute = inject(AadRouteService);
+
   constructor(
     private apiService: ApiService,
     private router: Router,
@@ -105,15 +108,15 @@ export class AgentContextComponent {
     if (!result || !result.entity_id) return;
     const type = (result.entity_type || '').toLowerCase();
     if (type.includes('agent')) {
-      this.router.navigate(['/agents', result.entity_id]);
+      this.aadRoute.navigate(['/agents', result.entity_id]);
     } else if (type.includes('skill')) {
-      this.router.navigate(['/skills', result.entity_id]);
+      this.aadRoute.navigate(['/skills', result.entity_id]);
     } else if (type.includes('trait')) {
-      this.router.navigate(['/traits', result.entity_id]);
+      this.aadRoute.navigate(['/traits', result.entity_id]);
     } else if (type.includes('tool')) {
-      this.router.navigate(['/tools', result.entity_id]);
+      this.aadRoute.navigate(['/tools', result.entity_id]);
     } else {
-      this.router.navigate(['/detail'], {
+      this.aadRoute.navigate(['/detail'], {
         queryParams: { id: result.entity_id, type: result.entity_type },
       });
     }

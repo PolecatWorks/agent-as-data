@@ -9,6 +9,8 @@ import { MatButtonModule,
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiService, Agent } from '../../../services/api.service';
+import { AadRouteService } from '../../../services/aad-route.service';
+import { AadRoutePipe } from '../../../pipes/aad-route.pipe';
 import { ConceptTabMapping } from '../../../components/concept-guide/concept-guide.component';
 
 @Component({
@@ -21,7 +23,8 @@ import { ConceptTabMapping } from '../../../components/concept-guide/concept-gui
     EntitySidebarListComponent,
     MatIconModule,
     MatButtonModule,
-    MatTooltipModule
+    MatTooltipModule,
+    AadRoutePipe
   ],
   templateUrl: './agent-registry-layout.component.html',
   styleUrl: './agent-registry-layout.component.scss'
@@ -40,6 +43,7 @@ export class AgentRegistryLayoutComponent implements OnInit {
   constructor(
     private apiService: ApiService,
     private router: Router,
+    private aadRoute: AadRouteService,
     private snackBar: MatSnackBar
   ) {}
 
@@ -50,7 +54,10 @@ export class AgentRegistryLayoutComponent implements OnInit {
   loadAgents(): void {
     this.apiService.getAgents().subscribe({
       next: (list) => {
-        this.agents = list; if (this.agents.length > 0 && this.router.url.split('?')[0] === '/agents') { this.router.navigate(['/agents', this.agents[0].id]); }
+        this.agents = list;
+        if (this.agents.length > 0 && this.aadRoute.isAt('/agents')) {
+          this.aadRoute.navigate(['/agents', this.agents[0].id]);
+        }
       },
       error: (err) => {
         this.snackBar.open(`Error loading agents: ${err.message || err}`, 'Close', { duration: 5000 });
@@ -65,10 +72,10 @@ export class AgentRegistryLayoutComponent implements OnInit {
   }
 
   createNewAgent() {
-    this.router.navigate(['/agents/new']);
+    this.aadRoute.navigate(['/agents/new']);
   }
 
   onSelectAgent(agent: Agent) {
-    this.router.navigate(['/agents', agent.id]);
+    this.aadRoute.navigate(['/agents', agent.id]);
   }
 }

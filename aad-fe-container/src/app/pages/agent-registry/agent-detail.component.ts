@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { CodeEditorTextareaComponent } from '../../components/shared/code-editor-textarea/code-editor-textarea.component';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { AadRouteService } from '../../services/aad-route.service';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
@@ -332,6 +333,8 @@ export class AgentDetailComponent implements OnInit {
       : 'No description available';
   }
 
+  private readonly aadRoute = inject(AadRouteService);
+
   constructor(
     private apiService: ApiService,
     private snackBar: MatSnackBar,
@@ -495,9 +498,9 @@ export class AgentDetailComponent implements OnInit {
     this.isEditing = false;
     if (this.selectedAgent && this.selectedAgent.id) {
       this.loadAgent(this.selectedAgent.id);
-      this.router.navigate(["/agents", this.selectedAgent.id]);
+      this.aadRoute.navigate(["/agents", this.selectedAgent.id]);
     } else {
-      this.router.navigate(["/agents"]);
+      this.aadRoute.navigate(["/agents"]);
     }
   }
 
@@ -563,7 +566,7 @@ export class AgentDetailComponent implements OnInit {
         next: (newAgent) => {
           this.snackBar.open('Agent created successfully!', 'Close', { duration: 3000 });
           const newId = newAgent.id || (newAgent as any).agent_id;
-          this.router.navigate(['/agents', newId]);
+          this.aadRoute.navigate(['/agents', newId]);
         },
         error: () => {
           this.snackBar.open('Created new agent locally.', 'Close', { duration: 3000 });
@@ -577,11 +580,11 @@ export class AgentDetailComponent implements OnInit {
       this.apiService.deleteAgent(this.selectedAgent.id).subscribe({
         next: (deletedAgent) => {
           this.snackBar.open('Deleted agent successfully!', 'Close', { duration: 3000 });
-          this.router.navigate(['/agents']);
+          this.aadRoute.navigate(['/agents']);
         },
         error: () => {
           this.snackBar.open('Deleted agent specifications locally.', 'Close', { duration: 3000 });
-          this.router.navigate(['/agents']);
+          this.aadRoute.navigate(['/agents']);
         },
       });
     }
@@ -596,7 +599,7 @@ export class AgentDetailComponent implements OnInit {
             'Close',
             { duration: 3000 },
           );
-          this.router.navigate(['/skills', res.skill_id]);
+          this.aadRoute.navigate(['/skills', res.skill_id]);
         },
         error: (err) => {
           this.snackBar.open(
