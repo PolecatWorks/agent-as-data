@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { AadRouteService } from '../../../services/aad-route.service';
 import { EmptyStateComponent } from '../../../components/shared/empty-state/empty-state.component';
 
 @Component({
@@ -19,9 +19,9 @@ import { EmptyStateComponent } from '../../../components/shared/empty-state/empt
   `
 })
 export class TraitEmptyComponent {
-  constructor(private router: Router) {}
+  constructor(private aadRoute: AadRouteService) {}
 
   onCreateNew(): void {
-    this.router.navigate(['/traits/new']);
+    this.aadRoute.navigate(['/traits/new']);
   }
 }

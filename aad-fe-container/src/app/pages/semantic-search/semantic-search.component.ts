@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { AadRouteService } from '../../services/aad-route.service';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -53,6 +54,7 @@ export class SemanticSearchComponent {
   private http = inject(HttpClient);
   private apiService = inject(ApiService);
   private router = inject(Router);
+  private aadRoute = inject(AadRouteService);
 
   onSearch(): void {
     if (!this.query.trim()) return;
@@ -81,6 +83,6 @@ export class SemanticSearchComponent {
 
   viewDetails(result: SemanticSearchResult): void {
     const routeType = result.entity_type;
-    this.router.navigate(['/detail'], { queryParams: { id: result.entity_id, type: result.entity_type } });
+    this.aadRoute.navigate(['/detail'], { queryParams: { id: result.entity_id, type: result.entity_type } });
   }
 }

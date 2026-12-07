@@ -25,13 +25,13 @@
           Agent-As-Data captures unwritten organizational wisdom, turning documentation and operational processes into structured vector chunks and graph tuples. Compose agents through declarative contracts, enforce safety invariants with Traits, and run multi-turn reasoning loops in isolated bench workspaces.
         </p>
         <div class="pt-2 flex flex-wrap items-center gap-3">
-          <a mat-stroked-button class="!rounded-xl !h-10 !px-5 !font-semibold !text-sm !text-white !border-slate-700 hover:!bg-white/10" routerLink="/home">
+          <a mat-stroked-button class="!rounded-xl !h-10 !px-5 !font-semibold !text-sm !text-white !border-slate-700 hover:!bg-white/10" [routerLink]="'/home' | aadRoute">
             <mat-icon class="mr-1.5">arrow_back</mat-icon> Simple Home View
           </a>
-          <a mat-flat-button color="primary" class="!rounded-xl !h-10 !px-5 !font-semibold !text-sm" routerLink="/workbench">
+          <a mat-flat-button color="primary" class="!rounded-xl !h-10 !px-5 !font-semibold !text-sm" [routerLink]="'/workbench' | aadRoute">
             <mat-icon class="mr-1.5">chat</mat-icon> Open Workbench
           </a>
-          <a mat-stroked-button class="!rounded-xl !h-10 !px-5 !font-semibold !text-sm !text-white !border-slate-700 hover:!bg-white/10" routerLink="/traits">
+          <a mat-stroked-button class="!rounded-xl !h-10 !px-5 !font-semibold !text-sm !text-white !border-slate-700 hover:!bg-white/10" [routerLink]="'/traits' | aadRoute">
             <mat-icon class="mr-1.5 text-emerald-400">verified</mat-icon> Explore Trait Contracts
           </a>
         </div>
@@ -122,7 +122,7 @@
             </p>
           </div>
         </div>
-        <a mat-stroked-button color="primary" class="!rounded-xl !text-xs !font-semibold" routerLink="/traits">
+        <a mat-stroked-button color="primary" class="!rounded-xl !text-xs !font-semibold" [routerLink]="'/traits' | aadRoute">
           View Traits Registry
         </a>
       </mat-card-header>
@@ -210,7 +210,7 @@
               <span class="text-slate-400 font-semibold">= Abstract dependency decoupled from concrete agent ID</span>
             </div>
           </div>
-          <a mat-flat-button color="accent" class="!rounded-xl !text-xs !font-semibold shrink-0" routerLink="/traits">
+          <a mat-flat-button color="accent" class="!rounded-xl !text-xs !font-semibold shrink-0" [routerLink]="'/traits' | aadRoute">
             <mat-icon class="mr-1">verified</mat-icon> Create Trait Contract
           </a>
         </div>
@@ -283,7 +283,7 @@
                 <a mat-stroked-button
                    data-testid="workspace-card-link"
                    class="w-full !rounded-xl !font-semibold !text-xs"
-                   [routerLink]="card.path">
+                   [routerLink]="card.path | aadRoute">
                   {{ card.actionText }}
                   <mat-icon class="!w-3.5 !h-3.5 !text-xs ml-1">arrow_forward</mat-icon>
                 </a>

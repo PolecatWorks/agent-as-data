@@ -4,6 +4,8 @@ import { Router, RouterModule } from '@angular/router';
 import { TopNavbarComponent } from '../../../components/shared/top-navbar/top-navbar.component';
 import { EntitySidebarListComponent } from '../../../components/shared/entity-sidebar-list/entity-sidebar-list.component';
 import { ApiService, TraitContract } from '../../../services/api.service';
+import { AadRouteService } from '../../../services/aad-route.service';
+import { AadRoutePipe } from '../../../pipes/aad-route.pipe';
 import { ConceptTabMapping } from '../../../components/concept-guide/concept-guide.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 @Component({
   selector: 'app-traits-registry-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, TopNavbarComponent, EntitySidebarListComponent, MatIconModule, MatButtonModule, MatTooltipModule],
+  imports: [CommonModule, RouterModule, TopNavbarComponent, EntitySidebarListComponent, MatIconModule, MatButtonModule, MatTooltipModule, AadRoutePipe],
   templateUrl: './traits-registry-layout.component.html'
 })
 export class TraitsRegistryLayoutComponent implements OnInit {
@@ -43,7 +45,8 @@ export class TraitsRegistryLayoutComponent implements OnInit {
 
   constructor(
     private apiService: ApiService,
-    private router: Router
+    private router: Router,
+    private aadRoute: AadRouteService
   ) {}
 
   ngOnInit(): void {
@@ -54,7 +57,10 @@ export class TraitsRegistryLayoutComponent implements OnInit {
     this.apiService.getTraits().subscribe({
       next: (listRes: any) => {
         const ids = listRes.ids || [];
-        if (ids.length > 0) { if (this.router.url.split('?')[0] === '/traits') { this.router.navigate(['/traits', ids[0]]); }
+        if (ids.length > 0) {
+          if (this.aadRoute.isAt('/traits')) {
+            this.aadRoute.navigate(['/traits', ids[0]]);
+          }
           // In a real app we'd fetch bulk or use a summary endpoint, 
           // but for the layout we need names and descriptions.
           // Since getTraits just returns IDs, we'll fetch them individually.
@@ -90,6 +96,6 @@ export class TraitsRegistryLayoutComponent implements OnInit {
   }
 
   createNewTrait(): void {
-    this.router.navigate(['/traits/new']);
+    this.aadRoute.navigate(['/traits/new']);
   }
 }

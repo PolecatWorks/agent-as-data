@@ -5,8 +5,10 @@ import {
   HostListener,
   ViewChild,
   ElementRef,
+  inject,
 } from '@angular/core';
 import { TopNavbarComponent } from '../../components/shared/top-navbar/top-navbar.component';
+import { AadRouteService } from '../../services/aad-route.service';
 import { EntitySidebarListComponent } from '../../components/shared/entity-sidebar-list/entity-sidebar-list.component';
 
 
@@ -121,6 +123,8 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
 
   menuItems = APP_NAV_MENU_ITEMS;
 
+  private readonly aadRoute = inject(AadRouteService);
+
   constructor(
     private apiService: ApiService,
     private route: ActivatedRoute,
@@ -200,7 +204,7 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
       if (!benchId) {
         if (this.benches.length > 0) {
           const targetBench = this.benches[0];
-          this.router.navigate(['/workbench', targetBench.id], {
+          this.aadRoute.navigate(['/workbench', targetBench.id], {
             replaceUrl: true,
           });
         }
@@ -212,7 +216,7 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
         this.activeBench = foundBench;
         this.loadBenchThreads(foundBench.id, threadId);
       } else if (this.benches.length > 0) {
-        this.router.navigate(['/workbench', this.benches[0].id], {
+        this.aadRoute.navigate(['/workbench', this.benches[0].id], {
           replaceUrl: true,
         });
       }
@@ -228,12 +232,12 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
           if (toSelect) {
             this.loadThreadContent(toSelect);
           } else if (this.threads.length > 0) {
-            this.router.navigate(['/workbench', benchId, this.threads[0].id], {
+            this.aadRoute.navigate(['/workbench', benchId, this.threads[0].id], {
               replaceUrl: true,
             });
           }
         } else if (this.threads.length > 0) {
-          this.router.navigate(['/workbench', benchId, this.threads[0].id], {
+          this.aadRoute.navigate(['/workbench', benchId, this.threads[0].id], {
             replaceUrl: true,
           });
         } else {
@@ -256,7 +260,7 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
     this.activeBench = bench;
     this.isBenchDropdownOpen = false;
     this.isConfirmingDeleteBench = false;
-    this.router.navigate(['/workbench', bench.id]);
+    this.aadRoute.navigate(['/workbench', bench.id]);
   }
 
   startCreatingBenchInline(): void {
@@ -365,7 +369,7 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
 
   selectThread(thread: Thread): void {
     if (!this.activeBench) return;
-    this.router.navigate(['/workbench', this.activeBench.id, thread.id]);
+    this.aadRoute.navigate(['/workbench', this.activeBench.id, thread.id]);
   }
 
   loadThreadContent(thread: Thread): void {
@@ -595,7 +599,7 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
           if (this.threads.length > 0 && this.activeBench) {
             this.selectThread(this.threads[0]);
           } else if (this.activeBench) {
-            this.router.navigate(['/workbench', this.activeBench.id]);
+            this.aadRoute.navigate(['/workbench', this.activeBench.id]);
           }
         }
       },

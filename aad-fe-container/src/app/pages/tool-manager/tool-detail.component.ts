@@ -2,7 +2,9 @@ import {
   Component,
   OnInit,
   ChangeDetectorRef,
+  inject,
 } from '@angular/core';
+import { AadRouteService } from '../../services/aad-route.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -69,6 +71,8 @@ export class ToolDetailComponent implements OnInit {
   testResult: any = null;
   testError: string | null = null;
 
+  private readonly aadRoute = inject(AadRouteService);
+
   constructor(
     private snackBar: MatSnackBar,
     private apiService: ApiService,
@@ -101,7 +105,7 @@ export class ToolDetailComponent implements OnInit {
           this.selectServer(server, this.isEditing);
         } else {
           this.snackBar.open(`Server ${id} not found`, 'Close', { duration: 3000 });
-          this.router.navigate(['/tools']);
+          this.aadRoute.navigate(['/tools']);
         }
       },
       error: () => {
@@ -118,9 +122,9 @@ export class ToolDetailComponent implements OnInit {
 
     if (!keepEdit) {
       this.isEditing = false;
-      this.router.navigate(['/tools', server.id]);
+      this.aadRoute.navigate(['/tools', server.id]);
     } else {
-      this.router.navigate(['/tools', server.id], { queryParams: { edit: 'true' } });
+      this.aadRoute.navigate(['/tools', server.id], { queryParams: { edit: 'true' } });
     }
   }
 
@@ -249,7 +253,7 @@ export class ToolDetailComponent implements OnInit {
   enableEdit(): void {
     this.isEditing = true;
     if (this.selectedServer) {
-      this.router.navigate(['/tools', this.selectedServer.id], {
+      this.aadRoute.navigate(['/tools', this.selectedServer.id], {
         queryParams: { edit: 'true' },
       });
     }
@@ -260,7 +264,7 @@ export class ToolDetailComponent implements OnInit {
       this.selectServer(this.selectedServer, false);
     } else {
       this.isEditing = false;
-      this.router.navigate(['/tools']);
+      this.aadRoute.navigate(['/tools']);
     }
   }
 
@@ -323,7 +327,7 @@ export class ToolDetailComponent implements OnInit {
         this.isEditing = false;
         this.selectedServer = null;
         this.snackBar.open(`Removed tool`, 'Close', { duration: 3000 });
-        this.router.navigate(['/tools']);
+        this.aadRoute.navigate(['/tools']);
       },
       error: (err: any) => {
         this.snackBar.open(`Failed to remove tool: ${err.message || err}`, 'Close', { duration: 3000 });

@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { RouterModule } from '@angular/router';
+import { AadRoutePipe } from '../../pipes/aad-route.pipe';
 
 import { APP_NAV_MENU_ITEMS, NavMenuItem } from '../../models/navigation';
 export interface WorkspaceCard {
@@ -60,6 +61,7 @@ export interface OperationalTenet {
     MatIconModule,
     MatMenuModule,
     RouterModule,
+    AadRoutePipe,
   ],
   templateUrl: './detail.component.html',
   styleUrl: './detail.component.scss',
