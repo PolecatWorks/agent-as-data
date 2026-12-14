@@ -13,8 +13,8 @@ pub struct Cli {
     #[arg(short, long, default_value = "config/default.yaml")]
     pub config_path: PathBuf,
 
-    #[arg(short, long, default_value = "config")]
-    pub secrets_dir: PathBuf,
+    #[arg(short, long)]
+    pub secrets_dir: Option<PathBuf>,
 
     #[command(subcommand)]
     pub command: Commands,
@@ -49,11 +49,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut delay = None;
 
             let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-                let config = AppConfig::load(&cli.config_path, &cli.secrets_dir).map_err(|e| {
-                    init_logging("info");
-                    tracing::error!("Failed to load config: {}", e);
-                    format!("Fail-Fast Error: Failed to load config: {}", e)
-                })?;
+                let config =
+                    AppConfig::load(&cli.config_path, cli.secrets_dir.as_deref()).map_err(|e| {
+                        init_logging("info");
+                        tracing::error!("Failed to load config: {}", e);
+                        format!("Fail-Fast Error: Failed to load config: {}", e)
+                    })?;
 
                 init_logging(&config.debugging.log_level);
                 delay = Some(config.debugging.fail_debug_delay);
@@ -64,7 +65,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
                 let runtime_cfg = config.runtime.clone();
                 run_in_tokio(&runtime_cfg, async {
-                    service_main(config)
+                    service_main(config, cli.config_path.clone(), cli.secrets_dir.clone())
                         .await
                         .map_err(|e| format!("Service Error: {}", e))
                 })?;
@@ -90,11 +91,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut delay = None;
 
             let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-                let config = AppConfig::load(&cli.config_path, &cli.secrets_dir).map_err(|e| {
-                    init_logging("info");
-                    tracing::error!("Failed to load config: {}", e);
-                    format!("Fail-Fast Error: Failed to load config: {}", e)
-                })?;
+                let config =
+                    AppConfig::load(&cli.config_path, cli.secrets_dir.as_deref()).map_err(|e| {
+                        init_logging("info");
+                        tracing::error!("Failed to load config: {}", e);
+                        format!("Fail-Fast Error: Failed to load config: {}", e)
+                    })?;
 
                 init_logging(&config.debugging.log_level);
                 delay = Some(config.debugging.fail_debug_delay);
@@ -157,7 +159,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         aad_be_container::tokio_tools::ThreadRuntime::default(),
                     )
                 } else {
-                    let config = AppConfig::load(&cli.config_path, &cli.secrets_dir)?;
+                    let config = AppConfig::load(&cli.config_path, cli.secrets_dir.as_deref())?;
                     let url = base_url_from_webservice_config(&config.webservice)?;
                     (url, config.runtime)
                 };
