@@ -140,9 +140,14 @@ mod tests {
                     username: Some("user".into()),
                     password: Some("pass".into()),
                 },
+                role: None,
                 max_connections: 1,
+                min_connections: 1,
+                idle_timeout_seconds: 300,
+                max_lifetime_seconds: 1800,
             },
             hams: ::hams::hams::config::HamsConfig::default(),
+            secrets_watcher: crate::config::test_secrets_watcher_settings(),
         };
 
         AppState {

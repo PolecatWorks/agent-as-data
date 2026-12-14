@@ -30,7 +30,7 @@ axum-prometheus = "^0.10"
 metrics = "^0.24"
 prometheus = "^0.14"
 
-hams = { git = "https://github.com/PolecatWorks/hams.git" }
+hams = { git = "https://github.com/PolecatWorks/hams.git", branch = "main" }
 sqlx = { version = "0.8", features = ["postgres", "runtime-tokio-rustls", "chrono", "uuid"] }
 uuid = { version = "1.11", features = ["serde", "v4"] }
 rig-core = "0.42.0"
@@ -41,3 +41,4 @@ schemars = { version = "1.2", features = ["uuid1", "chrono04"] }
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
+tempfile = "3"

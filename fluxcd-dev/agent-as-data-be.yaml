@@ -43,6 +43,7 @@ spec:
           url: postgresql://cnpg-db0-cluster-rw.dbs.svc.cluster.local:5432/agent_as_data
           username_file: persistence/db/connection/username
           password_file: persistence/db/connection/password
+        role: db0_agent_as_data
         max_connections: 5
       webservice:
         address: "0.0.0.0:8080"
@@ -68,3 +69,4 @@ spec:
     volumeMounts:
       - name: secrets
         mountPath: /etc/aad-be/secrets
+        readOnly: true

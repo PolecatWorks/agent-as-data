@@ -1104,7 +1104,7 @@ impl PortableTool for InvokeAadCapabilityTool {
 fn default_workspace_state(pool: sqlx::PgPool) -> crate::state::AppState {
     let config = crate::config::AppConfig::load(
         std::path::Path::new("config/default.yaml"),
-        std::path::Path::new("."),
+        Some(std::path::Path::new(".")),
     )
     .unwrap_or_else(|_| crate::config::AppConfig {
         debugging: crate::config::DebuggingConfig {
@@ -1130,9 +1130,23 @@ fn default_workspace_state(pool: sqlx::PgPool) -> crate::state::AppState {
                 username: Some("postgres".into()),
                 password: Some("mysecretpassword".into()),
             },
+            role: None,
             max_connections: 5,
+            min_connections: 1,
+            idle_timeout_seconds: 300,
+            max_lifetime_seconds: 1800,
         },
         hams: ::hams::hams::config::HamsConfig::default(),
+        secrets_watcher: crate::reload::SecretsWatcherSettings {
+            name: "aad-secrets".to_string(),
+            debounce_ms: 300,
+            poll_interval_seconds: 30,
+            max_walk_depth: 8,
+            transient_retry_delay_ms: 50,
+            probe_timeout_seconds: 5,
+            retry_initial_backoff_seconds: 2,
+            retry_max_backoff_seconds: 30,
+        },
     });
     let handle = axum_prometheus::metrics_exporter_prometheus::PrometheusBuilder::new()
         .build_recorder()
@@ -1607,9 +1621,14 @@ mod tests {
                     username: Some("user".into()),
                     password: Some("pass".into()),
                 },
+                role: None,
                 max_connections: 1,
+                min_connections: 1,
+                idle_timeout_seconds: 300,
+                max_lifetime_seconds: 1800,
             },
             hams: ::hams::hams::config::HamsConfig::default(),
+            secrets_watcher: crate::config::test_secrets_watcher_settings(),
         };
         let state = crate::state::AppState {
             pool: pool.clone(),

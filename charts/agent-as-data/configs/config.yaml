@@ -2,6 +2,9 @@ database:
   url:
     url: "postgres://localhost:5432/agent_as_data"
   max_connections: 5
+  min_connections: 1
+  idle_timeout_seconds: 300
+  max_lifetime_seconds: 1800
 
 webservice:
   address: "0.0.0.0:8080"
@@ -21,7 +24,17 @@ mcp:
 hams:
   name: "aad-be"
   version: "0.1.0"
-  port: 8079
+  address: "0.0.0.0:8079"
+
+secrets_watcher:
+  name: "secrets"
+  debounce_ms: 250
+  poll_interval_seconds: 30
+  max_walk_depth: 16
+  transient_retry_delay_ms: 50
+  probe_timeout_seconds: 5
+  retry_initial_backoff_seconds: 2
+  retry_max_backoff_seconds: 60
 
 runtime:
   threads: 4
