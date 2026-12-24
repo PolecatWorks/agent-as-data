@@ -3,15 +3,15 @@ set -e
 
 # Local test runner for robot tests against local dev services.
 # Expects:
-#   - Backend running on localhost:8080
-#   - Frontend running on localhost:4200
+#   - Backend running on localhost:8080 (HaMS on localhost:8090)
+#   - Frontend running on localhost:3004
 #   - Database running on localhost:5432 (make compose-db-up)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 LOCAL_BE_URL="${LOCAL_BE_URL:-http://localhost:8080}"
-LOCAL_FE_URL="${LOCAL_FE_URL:-http://localhost:4200}"
-LOCAL_HAMS_BE_URL="${LOCAL_HAMS_BE_URL:-http://localhost:8079}"
+LOCAL_FE_URL="${LOCAL_FE_URL:-http://localhost:3004}"
+LOCAL_HAMS_BE_URL="${LOCAL_HAMS_BE_URL:-http://localhost:8090}"
 LOCAL_HAMS_MCP_URL="${LOCAL_HAMS_MCP_URL:-http://localhost:8078}"
 
 REPORT_DIR="${SCRIPT_DIR}/reports"
