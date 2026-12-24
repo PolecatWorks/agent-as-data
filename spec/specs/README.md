@@ -244,6 +244,7 @@ flowchart TD
 | **Phase 27** | [46-keycloak-jwks-auth-and-claims-spec.md](./46-keycloak-jwks-auth-and-claims-spec.md) | `draft` | Keycloak JWKS Authentication, `agent-as-data-api` Claims Gatekeeper & `agent-as-data-sa` Service Auth | [Keycloak PRD](../prds/keycloak-claims-and-service-auth-prd.md) | Phase 27 Spec (Depends on Spec 09, 40, 45) |
 | **Phase 28** | [47-secret-hot-reload-and-mount-hygiene-spec.md](./47-secret-hot-reload-and-mount-hygiene-spec.md) | `complete` | Zero-`subPath` ConfigMap Mounts, Trimmed Secret Resolution, `hams::watcher` Integration & Live `sqlx::PgPool` Credential Rotation | Canonical `PolecatWorks/Graphrag` `spec/architecture/secret-hot-reload-contract.md` | Phase 28 Spec (Depends on Spec 09, 26 & `PolecatWorks/hams` `0.4.0`) |
 | **Phase 28** | [47-mfe-shell-embedded-routing-and-styling-spec.md](./47-mfe-shell-embedded-routing-and-styling-spec.md) | `complete` | MFE-Shell Embedded Routing (`AadRouteService`, `AadRoutePipe`, `aadMountRoot`) & Master-Detail Editor Parity | [MFE-Shell Embedded Navigation PRD](../prds/mfe-shell-embedded-navigation-prd.md) | Phase 28 Spec (Depends on Spec 38, 40) |
+| **Phase 29** | [48-local-dev-port-alignment-spec.md](./48-local-dev-port-alignment-spec.md) | `complete` | Local Dev Port Alignment (`aad-be` `:8080` / HaMS `:8090`, `aad-fe` `:3004`) | Canonical `PolecatWorks/Mfe-shell` `spec/architecture/local-dev-port-registry.md` | Phase 29 Spec |
 
 
 - [CLI Manifest Tool Spec](./cli-manifest-tool-spec.md) (`deprecated` — superseded by Spec 41)

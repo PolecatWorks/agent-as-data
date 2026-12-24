@@ -9,8 +9,8 @@ RUST_APPS := aad-be
 NODE_APPS := aad-fe
 
 aad-be_PORT ?= 8080
-aad-be_HEALTH_PORT ?= 8079
-aad-fe_PORT ?= 4200
+aad-be_HEALTH_PORT ?= 8090
+aad-fe_PORT ?= 3004
 ROBOT_REPORT_DIR ?= integration-tests/reports
 GHCR_USER ?= bengreen
 GHCR_TOKEN ?= $(shell gh auth token 2>/dev/null)
@@ -110,7 +110,7 @@ aad-be-docker-run: aad-be-docker
 
 aad-fe-dev:
 	-@lsof -t -i :$(aad-fe_PORT) | xargs kill -9 2>/dev/null || true
-	cd aad-fe-container && npm start
+	cd aad-fe-container && npx ng serve --port $(aad-fe_PORT)
 
 aad-fe-test:
 	cd aad-fe-container && npm test -- --watch=false --browsers=ChromeHeadless
