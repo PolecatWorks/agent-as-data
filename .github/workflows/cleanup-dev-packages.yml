@@ -2,57 +2,145 @@ name: Cleanup Dev Packages
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: "0 0 * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Simulate deletions without removing package versions"
+        type: boolean
+        default: true
+      cut_off_days:
+        description: "Delete unreferenced sha-* versions older than this many days"
+        type: string
+        default: "14"
 
 jobs:
   cleanup:
     runs-on: ubuntu-latest
     permissions:
       packages: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            package: agent-as-data-be
+            api_package: agent-as-data-be
+          - name: frontend
+            package: agent-as-data-fe
+            api_package: agent-as-data-fe
+          - name: helm
+            package: agent-as-data/helm/agent-as-data
+            api_package: agent-as-data%2Fhelm%2Fagent-as-data
     steps:
-      - name: Set Repository Name
-        id: repo
+      - name: Set dynamic package names for current repo
+        id: pkg
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+          MATRIX_PKG: ${{ matrix.package }}
+          MATRIX_API_PKG: ${{ matrix.api_package }}
         run: |
-          REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          echo "repo_name=$REPO_NAME" >> $GITHUB_ENV
-          echo "repo_name=$REPO_NAME" >> $GITHUB_OUTPUT
+          if [[ "$MATRIX_PKG" == agent-as-data* ]]; then
+            PKG="${MATRIX_PKG/agent-as-data/$REPO_NAME}"
+            API_PKG="${MATRIX_API_PKG/agent-as-data/$REPO_NAME}"
+          else
+            PKG="$MATRIX_PKG"
+            API_PKG="$MATRIX_API_PKG"
+          fi
+          echo "pkg=$PKG" >> "$GITHUB_OUTPUT"
+          echo "api_pkg=$API_PKG" >> "$GITHUB_OUTPUT"
 
-      - name: Cleanup main backend packages older than 2 weeks (excluding release tags)
-        uses: snok/container-retention-policy@v2.2.1
+      - name: Baseline retention (protects multi-arch children of kept tags)
+        uses: snok/container-retention-policy@v3.1.0
         with:
-          account-type: org
-          org-name: ${{ github.repository_owner }}
-          image-names: ${{ steps.repo.outputs.repo_name }}-be
-          cut-off: 2 weeks ago UTC
+          account: ${{ github.repository_owner }}
+          image-names: ${{ steps.pkg.outputs.pkg }}
+          cut-off: ${{ inputs.cut_off_days || '14' }}d
+          keep-n-most-recent: 3
           timestamp-to-use: updated_at
-          skip-tags: main,latest,*.*.*,v*.*.*
-          keep-at-least: 1
-          token: ${{ secrets.GITHUB_TOKEN }}
-          token-type: github-token
+          dry-run: ${{ inputs.dry_run || true }}
+          token: ${{ secrets.PACKAGES_ADMIN_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Cleanup main frontend packages older than 2 weeks (excluding release tags)
-        uses: snok/container-retention-policy@v2.2.1
-        with:
-          account-type: org
-          org-name: ${{ github.repository_owner }}
-          image-names: ${{ steps.repo.outputs.repo_name }}-fe
-          cut-off: 2 weeks ago UTC
-          timestamp-to-use: updated_at
-          skip-tags: main,latest,*.*.*,v*.*.*
-          keep-at-least: 1
-          token: ${{ secrets.GITHUB_TOKEN }}
-          token-type: github-token
+      - name: Graph-aware cleanup for stale sha-* versions
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGES_ADMIN_TOKEN || secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          PKG: ${{ steps.pkg.outputs.pkg }}
+          API_PKG: ${{ steps.pkg.outputs.api_pkg }}
+          DRY_RUN: ${{ inputs.dry_run || 'true' }}
+          CUT_OFF_DAYS: ${{ inputs.cut_off_days || '14' }}
+        run: |
+          set -euo pipefail
 
-      - name: Cleanup helm packages older than 2 weeks (excluding release tags)
-        uses: snok/container-retention-policy@v2.2.1
-        with:
-          account-type: org
-          org-name: ${{ github.repository_owner }}
-          image-names: ${{ steps.repo.outputs.repo_name }}/helm/agent-as-data
-          cut-off: 2 weeks ago UTC
-          timestamp-to-use: updated_at
-          skip-tags: main,latest,*.*.*,v*.*.*
-          keep-at-least: 1
-          token: ${{ secrets.GITHUB_TOKEN }}
-          token-type: github-token
+          PROTECTED_DIGESTS=$(mktemp)
+          PROTECTED_IDS=$(mktemp)
+          trap 'rm -f "$PROTECTED_DIGESTS" "$PROTECTED_IDS"' EXIT
+
+          # 1. Fetch all package versions (handles pagination)
+          VERSIONS_JSON=$(gh api --paginate "/orgs/${OWNER}/packages/container/${API_PKG}/versions" | jq -s 'add // []')
+
+          # 2. Protect any version tagged main, latest, or semver release (v*.*.* / *.*.*)
+          #    and collect their digests for manifest-graph walking.
+          echo "$VERSIONS_JSON" | jq -r '
+            .[] |
+            .id as $id |
+            .name as $digest |
+            (.metadata.container.tags // []) as $tags |
+            select(
+              any($tags[]; . == "main" or . == "latest" or test("^v?[0-9]+\\.[0-9]+\\.[0-9]+"))
+            ) |
+            "\($id)\t\($digest)"
+          ' | while IFS=$'\t' read -r id digest; do
+            echo "$id" >> "$PROTECTED_IDS"
+            echo "$digest" >> "$PROTECTED_DIGESTS"
+
+            # Walk OCI image index / manifest list children (linux/amd64, linux/arm64, attestations)
+            if manifest=$(docker buildx imagetools inspect "ghcr.io/${OWNER}/${PKG}@${digest}" --raw 2>/dev/null); then
+              echo "$manifest" | jq -r '.. | .digest? // empty' >> "$PROTECTED_DIGESTS"
+            fi
+          done
+
+          # Also protect digests directly resolved by :main and :latest tags if present
+          for tag in main latest; do
+            if manifest=$(docker buildx imagetools inspect "ghcr.io/${OWNER}/${PKG}:${tag}" --raw 2>/dev/null); then
+              echo "$manifest" | jq -r '
+                (.manifests[]?.digest // empty),
+                (.config.digest // empty),
+                (.layers[]?.digest // empty)
+              ' >> "$PROTECTED_DIGESTS"
+            fi
+          done
+
+          sort -u -o "$PROTECTED_DIGESTS" "$PROTECTED_DIGESTS"
+          sort -u -o "$PROTECTED_IDS" "$PROTECTED_IDS"
+
+          # 3. Delete only sha-* versions older than cut-off whose digest/id is NOT protected
+          CUTOFF_EPOCH=$(date -u -d "${CUT_OFF_DAYS} days ago" +%s)
+          DELETED=0
+          CANDIDATES=0
+
+          echo "$VERSIONS_JSON" | jq -c '.[]' | while read -r v; do
+            id=$(echo "$v" | jq -r '.id')
+            digest=$(echo "$v" | jq -r '.name')
+            updated=$(echo "$v" | jq -r '.updated_at')
+            tags_csv=$(echo "$v" | jq -r '.metadata.container.tags // [] | join(",")')
+            has_sha=$(echo "$v" | jq -r 'any((.metadata.container.tags // [])[]; startswith("sha-"))')
+            updated_epoch=$(date -u -d "$updated" +%s)
+
+            if [[ "$has_sha" == "true" ]] && (( updated_epoch < CUTOFF_EPOCH )); then
+              if grep -qx "$id" "$PROTECTED_IDS" || grep -qx "$digest" "$PROTECTED_DIGESTS"; then
+                echo "KEEP (protected): id=$id tags=[$tags_csv] digest=$digest"
+                continue
+              fi
+
+              CANDIDATES=$((CANDIDATES + 1))
+              echo "DELETE candidate: id=$id tags=[$tags_csv] digest=$digest updated=$updated"
+              if [[ "$DRY_RUN" == "false" ]]; then
+                gh api -X DELETE "/orgs/${OWNER}/packages/container/${API_PKG}/versions/${id}"
+                DELETED=$((DELETED + 1))
+              fi
+            fi
+          done
+
+          echo "Summary for ${PKG}: dry_run=${DRY_RUN} candidates=${CANDIDATES} deleted=${DELETED}"
