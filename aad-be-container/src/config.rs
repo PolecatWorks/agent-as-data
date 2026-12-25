@@ -417,6 +417,10 @@ mod tests {
             "../charts/agent-as-data/configs/config.yaml",
         ] {
             let path = std::path::Path::new(rel_path);
+            // ../ paths are outside the aad-be-container Docker build context.
+            if rel_path.starts_with("../") && !path.exists() {
+                continue;
+            }
             let config = AppConfig::load(path, None)
                 .unwrap_or_else(|e| panic!("Failed to load {rel_path}: {e}"));
             config
