@@ -1,6 +1,6 @@
 # Specification 47: Agent-As-Data Secret Hot-Reload & Mount Hygiene
 
-- **Status**: `draft`
+- **Status**: `complete`
 - **Repository**: `PolecatWorks/agent-as-data`
 - **Derived From**: Canonical `PolecatWorks/Graphrag` `spec/architecture/secret-hot-reload-contract.md` & `PolecatWorks/hams` (`hams::watcher`)
 - **Depends On**: [Spec 09 (Backend Modular Architecture)](./09-backend-modular-architecture-spec.md), [Spec 26 (Startup Metrics)](./26-startup-metrics-initialization-spec.md), `PolecatWorks/hams` `0.4.0`
@@ -38,22 +38,25 @@ flowchart TD
 ### 3.1 Helm Chart & FluxCD
 - **`charts/agent-as-data/templates/deployment.yaml`**:
   - Replace `mountPath: /etc/aad-be/config.yaml` + `subPath: config.yaml` with `mountPath: /etc/aad-be/config` (`readOnly: true`).
-  - Update `command` to `["/usr/local/bin/aad-be-container", "--config-path", "/etc/aad-be/config/config.yaml", "--secrets-dir", "/etc/aad-be/secrets", "serve"]`.
+  - Update `command` to pass `["/usr/local/bin/aad-be-container", "--config-path", "/etc/aad-be/config/config.yaml"]` plus `"--secrets-dir", "/etc/aad-be/secrets"` when `.Values.volumeMounts` is configured, followed by `"serve"`.
 - **`fluxcd-dev/agent-as-data-be.yaml`**:
+  - Set `config.database.role: db0_agent_as_data` (ensuring migrations and tables are owned by the group owner role across dual-slot `_a`/`_b` rotations).
   - Ensure `volumeMounts` entry for `secrets` sets `readOnly: true`.
 
 ### 3.2 Rust Backend (`aad-be-container/`)
 - **`Cargo.toml`**:
-  - Pin/update `hams` dependency to `0.4.0` (`hams::watcher`).
+  - Point `hams` dependency to `main` (`hams::watcher` / `0.4.0`).
 - **`src/config.rs`**:
   - Trim `username` and `password` inside `UrlWithUsernamePassword::connection_url()`.
+  - Add `role: Option<String>`, `min_connections: u32`, `idle_timeout_seconds: u64`, and `max_lifetime_seconds: u64` to `DatabaseConfig` with fail-fast validation (zero hardcoded defaults).
+  - Add explicit `secrets_watcher: SecretsWatcherSettings` section (`name`, `debounce_ms`, `poll_interval_seconds`, `max_walk_depth`, `transient_retry_delay_ms`, `probe_timeout_seconds`, `retry_initial_backoff_seconds`, `retry_max_backoff_seconds`) to `AppConfig` and all YAML configs.
 - **`src/db.rs`**:
-  - Add `PgConnectOptions` builder (`connect_options_from_url`) and `probe_connect_options(opts, timeout)` helper.
-  - Configure `PgPoolOptions` in `init_db_pool` with `min_connections(1)`, `idle_timeout(Duration::from_secs(300))`, and `max_lifetime(Duration::from_secs(1800))`.
-- **`src/main.rs` & `src/lib.rs`**:
-  - Pass `config_path: PathBuf` and `secrets_dir: PathBuf` alongside `AppConfig` into `service_main`.
-  - Construct `SecretWatcher::new(...)` during fail-fast boot before `HamsHarness::init`, register it via `hams.register_secret_watcher(watcher)?`, and spawn the reload task onto the main Tokio runtime using `ct.clone()`.
-  - Ensure graceful shutdown drains the reload task and closes `pool.close().await` cleanly.
+  - Add `build_connect_options(cfg: &DatabaseConfig)` (applying `.options([("role", role)])` when `role` is configured) and `probe_connect_options(opts, timeout)` helper.
+  - Configure `PgPoolOptions` in `init_db_pool` with `min_connections`, `idle_timeout`, and `max_lifetime`.
+- **`src/reload.rs`, `src/hams_tools.rs`, `src/main.rs`, & `src/lib.rs`**:
+  - Pass `config_path: PathBuf` and `secrets_dir: Option<PathBuf>` alongside `AppConfig` into `service_main`.
+  - When `secrets_dir` is set, construct `SecretWatcher::new(...)` during fail-fast boot before `HamsHarness::init`, register it via `hams.register_secret_watcher(watcher)?`, and spawn the reload task onto the main Tokio runtime using `ct.clone()`.
+  - Ensure graceful shutdown drains the reload task cleanly.
 
 ---
 

@@ -12,6 +12,7 @@ use url::Url;
 use ::hams::hams::config::HamsConfig;
 
 use crate::mcp::{McpConfig, McpError};
+use crate::reload::{ReloadError, SecretsWatcherSettings};
 use crate::tokio_tools::ThreadRuntime;
 
 #[derive(Debug, Error)]
@@ -22,6 +23,16 @@ pub enum ConfigError {
     SetDatabaseUsernameFailed,
     #[error("Failed to set database password on database.url")]
     SetDatabasePasswordFailed,
+    #[error("database.role must not be empty when specified")]
+    EmptyDatabaseRole,
+    #[error("database.max_connections must be greater than 0")]
+    ZeroMaxConnections,
+    #[error("database.min_connections ({min}) must not exceed database.max_connections ({max})")]
+    InvalidMinConnections { min: u32, max: u32 },
+    #[error("database.idle_timeout_seconds must be greater than 0")]
+    ZeroDatabaseIdleTimeout,
+    #[error("database.max_lifetime_seconds must be greater than 0")]
+    ZeroDatabaseMaxLifetime,
     #[error("Webservice api_prefix must be non-empty and start with '/'")]
     InvalidApiPrefix,
     #[error("LLM Ollama URL cannot be empty")]
@@ -34,6 +45,8 @@ pub enum ConfigError {
     ZeroMetricsInterval,
     #[error(transparent)]
     Mcp(#[from] McpError),
+    #[error(transparent)]
+    SecretsWatcher(#[from] Box<ReloadError>),
 }
 
 /// A URL structure that optionally embeds credential placeholders for file-based secret resolution.
@@ -88,12 +101,12 @@ impl UrlWithUsernamePassword {
         let mut return_url = self.url.clone();
         if let Some(ref username) = self.username {
             return_url
-                .set_username(username)
+                .set_username(username.trim())
                 .map_err(|()| ConfigError::SetDatabaseUsernameFailed)?;
         }
         if let Some(ref password) = self.password {
             return_url
-                .set_password(Some(password))
+                .set_password(Some(password.trim()))
                 .map_err(|()| ConfigError::SetDatabasePasswordFailed)?;
         }
         Ok(return_url)
@@ -118,6 +131,7 @@ pub struct AppConfig {
     pub hams: HamsConfig,
     pub runtime: ThreadRuntime,
     pub debugging: DebuggingConfig,
+    pub secrets_watcher: SecretsWatcherSettings,
 }
 
 fn serialize_hams<S>(hams: &HamsConfig, s: S) -> Result<S::Ok, S::Error>
@@ -147,7 +161,13 @@ pub struct DebuggingConfig {
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct DatabaseConfig {
     pub url: UrlWithUsernamePassword,
+    /// Optional PostgreSQL group owner role assumed via `SET ROLE` on connection startup
+    /// (enables dual-slot `_a`/`_b` login roles without fragmenting migration object ownership).
+    pub role: Option<String>,
     pub max_connections: u32,
+    pub min_connections: u32,
+    pub idle_timeout_seconds: u64,
+    pub max_lifetime_seconds: u64,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
@@ -159,12 +179,17 @@ pub struct WebServiceConfig {
 impl AppConfig {
     pub fn load(
         config_path: &std::path::Path,
-        secrets_dir: &std::path::Path,
+        secrets_dir: Option<&std::path::Path>,
     ) -> Result<Self, Box<figment::Error>> {
-        let adapter = FileAdapter::wrap(Yaml::file(config_path)).relative_to_dir(secrets_dir);
+        let mut figment = Figment::new();
+        if let Some(s_dir) = secrets_dir {
+            let adapter = FileAdapter::wrap(Yaml::file(config_path)).relative_to_dir(s_dir);
+            figment = figment.merge(adapter);
+        } else {
+            figment = figment.merge(Yaml::file(config_path));
+        }
 
-        Figment::new()
-            .merge(adapter)
+        figment
             .merge(Env::prefixed("AAD_BE__").split("__").lowercase(true))
             .extract()
             .map_err(Box::new)
@@ -175,6 +200,26 @@ impl AppConfig {
         let db_url = self.database.url.connection_url()?;
         if db_url.as_str().trim().is_empty() {
             return Err(ConfigError::EmptyDatabaseUrl);
+        }
+        if let Some(role) = &self.database.role
+            && role.trim().is_empty()
+        {
+            return Err(ConfigError::EmptyDatabaseRole);
+        }
+        if self.database.max_connections == 0 {
+            return Err(ConfigError::ZeroMaxConnections);
+        }
+        if self.database.min_connections > self.database.max_connections {
+            return Err(ConfigError::InvalidMinConnections {
+                min: self.database.min_connections,
+                max: self.database.max_connections,
+            });
+        }
+        if self.database.idle_timeout_seconds == 0 {
+            return Err(ConfigError::ZeroDatabaseIdleTimeout);
+        }
+        if self.database.max_lifetime_seconds == 0 {
+            return Err(ConfigError::ZeroDatabaseMaxLifetime);
         }
         let api_prefix = self.webservice.api_prefix.trim();
         if api_prefix.is_empty() || !api_prefix.starts_with('/') {
@@ -193,7 +238,22 @@ impl AppConfig {
         if self.runtime.metrics_interval.is_zero() {
             return Err(ConfigError::ZeroMetricsInterval);
         }
+        self.secrets_watcher.validate().map_err(Box::new)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn test_secrets_watcher_settings() -> SecretsWatcherSettings {
+    SecretsWatcherSettings {
+        name: "aad-secrets".to_string(),
+        debounce_ms: 300,
+        poll_interval_seconds: 30,
+        max_walk_depth: 8,
+        transient_retry_delay_ms: 50,
+        probe_timeout_seconds: 5,
+        retry_initial_backoff_seconds: 2,
+        retry_max_backoff_seconds: 30,
     }
 }
 
@@ -201,16 +261,19 @@ impl AppConfig {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_config_validation_valid() {
-        let config = AppConfig {
+    fn valid_test_config() -> AppConfig {
+        AppConfig {
             database: DatabaseConfig {
                 url: UrlWithUsernamePassword {
                     url: Url::parse("postgres://localhost:5432/aaddb").unwrap(),
                     username: Some("postgres".to_string()),
                     password: Some("mysecretpassword".to_string()),
                 },
+                role: None,
                 max_connections: 5,
+                min_connections: 1,
+                idle_timeout_seconds: 300,
+                max_lifetime_seconds: 1800,
             },
             webservice: WebServiceConfig {
                 address: "0.0.0.0:8080".parse().unwrap(),
@@ -230,8 +293,13 @@ mod tests {
                 log_level: "info".to_string(),
                 fail_debug_delay: Duration::from_secs(0),
             },
-        };
+            secrets_watcher: test_secrets_watcher_settings(),
+        }
+    }
 
+    #[test]
+    fn test_config_validation_valid() {
+        let config = valid_test_config();
         assert!(config.validate().is_ok());
         let db_url = config.database.url.connection_url().unwrap();
         assert_eq!(
@@ -241,35 +309,46 @@ mod tests {
     }
 
     #[test]
-    fn test_config_validation_invalid_api_prefix() {
-        let mut config = AppConfig {
-            database: DatabaseConfig {
-                url: UrlWithUsernamePassword {
-                    url: Url::parse("postgres://localhost:5432/aaddb").unwrap(),
-                    username: Some("postgres".to_string()),
-                    password: Some("mysecretpassword".to_string()),
-                },
-                max_connections: 5,
-            },
-            webservice: WebServiceConfig {
-                address: "0.0.0.0:8080".parse().unwrap(),
-                api_prefix: "".to_string(),
-            },
-            llm: LlmConfig {
-                ollama_url: Url::parse("http://localhost:11434").unwrap(),
-                model: "llama3".to_string(),
-                timeout: Duration::from_secs(15),
-                default_max_turns: 5,
-            },
-            mcp: McpConfig::default(),
-            hams: ::hams::hams::config::HamsConfig::default(),
-            runtime: ThreadRuntime::default(),
-            debugging: DebuggingConfig {
-                environment: "development".to_string(),
-                log_level: "info".to_string(),
-                fail_debug_delay: Duration::from_secs(0),
-            },
+    fn test_connection_url_trims_trailing_newlines() {
+        let url_cfg = UrlWithUsernamePassword {
+            url: Url::parse("postgres://localhost:5432/aaddb").unwrap(),
+            username: Some("db0_aad_a\n".to_string()),
+            password: Some("secret-pass\r\n".to_string()),
         };
+        assert_eq!(
+            url_cfg.connection_url().unwrap().as_str(),
+            "postgres://db0_aad_a:secret-pass@localhost:5432/aaddb"
+        );
+    }
+
+    #[test]
+    fn test_config_validation_database_role_and_lifecycle_bounds() {
+        let mut bad_role = valid_test_config();
+        bad_role.database.role = Some("   ".to_string());
+        assert!(matches!(
+            bad_role.validate(),
+            Err(ConfigError::EmptyDatabaseRole)
+        ));
+
+        let mut bad_min = valid_test_config();
+        bad_min.database.min_connections = 6;
+        assert!(matches!(
+            bad_min.validate(),
+            Err(ConfigError::InvalidMinConnections { min: 6, max: 5 })
+        ));
+
+        let mut zero_lifetime = valid_test_config();
+        zero_lifetime.database.max_lifetime_seconds = 0;
+        assert!(matches!(
+            zero_lifetime.validate(),
+            Err(ConfigError::ZeroDatabaseMaxLifetime)
+        ));
+    }
+
+    #[test]
+    fn test_config_validation_invalid_api_prefix() {
+        let mut config = valid_test_config();
+        config.webservice.api_prefix = "".to_string();
 
         assert!(matches!(
             config.validate(),
@@ -285,34 +364,8 @@ mod tests {
 
     #[test]
     fn test_config_validation_zero_timeout() {
-        let config = AppConfig {
-            database: DatabaseConfig {
-                url: UrlWithUsernamePassword {
-                    url: Url::parse("postgres://localhost:5432/aaddb").unwrap(),
-                    username: Some("postgres".to_string()),
-                    password: Some("mysecretpassword".to_string()),
-                },
-                max_connections: 5,
-            },
-            webservice: WebServiceConfig {
-                address: "0.0.0.0:8080".parse().unwrap(),
-                api_prefix: "/api".to_string(),
-            },
-            llm: LlmConfig {
-                ollama_url: Url::parse("http://localhost:11434").unwrap(),
-                model: "llama3".to_string(),
-                timeout: Duration::from_secs(0),
-                default_max_turns: 5,
-            },
-            mcp: McpConfig::default(),
-            hams: ::hams::hams::config::HamsConfig::default(),
-            runtime: ThreadRuntime::default(),
-            debugging: DebuggingConfig {
-                environment: "development".to_string(),
-                log_level: "info".to_string(),
-                fail_debug_delay: Duration::from_secs(0),
-            },
-        };
+        let mut config = valid_test_config();
+        config.llm.timeout = Duration::from_secs(0);
 
         assert!(matches!(
             config.validate(),
@@ -322,34 +375,7 @@ mod tests {
 
     #[test]
     fn test_config_validation_zero_metrics_interval() {
-        let mut config = AppConfig {
-            database: DatabaseConfig {
-                url: UrlWithUsernamePassword {
-                    url: Url::parse("postgres://localhost:5432/aaddb").unwrap(),
-                    username: Some("postgres".to_string()),
-                    password: Some("mysecretpassword".to_string()),
-                },
-                max_connections: 5,
-            },
-            webservice: WebServiceConfig {
-                address: "0.0.0.0:8080".parse().unwrap(),
-                api_prefix: "/api".to_string(),
-            },
-            llm: LlmConfig {
-                ollama_url: Url::parse("http://localhost:11434").unwrap(),
-                model: "llama3".to_string(),
-                timeout: Duration::from_secs(15),
-                default_max_turns: 5,
-            },
-            mcp: McpConfig::default(),
-            hams: ::hams::hams::config::HamsConfig::default(),
-            runtime: ThreadRuntime::default(),
-            debugging: DebuggingConfig {
-                environment: "development".to_string(),
-                log_level: "info".to_string(),
-                fail_debug_delay: Duration::from_secs(0),
-            },
-        };
+        let mut config = valid_test_config();
         config.runtime.metrics_interval = Duration::from_secs(0);
 
         let res = config.validate();
@@ -359,34 +385,7 @@ mod tests {
 
     #[test]
     fn test_config_validation_delegates_to_mcp() {
-        let mut config = AppConfig {
-            database: DatabaseConfig {
-                url: UrlWithUsernamePassword {
-                    url: Url::parse("postgres://localhost:5432/aaddb").unwrap(),
-                    username: Some("postgres".to_string()),
-                    password: Some("mysecretpassword".to_string()),
-                },
-                max_connections: 5,
-            },
-            webservice: WebServiceConfig {
-                address: "0.0.0.0:8080".parse().unwrap(),
-                api_prefix: "/api".to_string(),
-            },
-            llm: LlmConfig {
-                ollama_url: Url::parse("http://localhost:11434").unwrap(),
-                model: "llama3".to_string(),
-                timeout: Duration::from_secs(15),
-                default_max_turns: 5,
-            },
-            mcp: McpConfig::default(),
-            hams: ::hams::hams::config::HamsConfig::default(),
-            runtime: ThreadRuntime::default(),
-            debugging: DebuggingConfig {
-                environment: "development".to_string(),
-                log_level: "info".to_string(),
-                fail_debug_delay: Duration::from_secs(0),
-            },
-        };
+        let mut config = valid_test_config();
         config.mcp.server_name = "   ".to_string();
 
         let res = config.validate();
@@ -411,28 +410,48 @@ mod tests {
     }
 
     #[test]
+    fn test_repository_config_files_load_and_validate() {
+        for rel_path in [
+            "config/default.yaml",
+            "../config/default.yaml",
+            "../charts/agent-as-data/configs/config.yaml",
+        ] {
+            let path = std::path::Path::new(rel_path);
+            // ../ paths are outside the aad-be-container Docker build context.
+            if rel_path.starts_with("../") && !path.exists() {
+                continue;
+            }
+            let config = AppConfig::load(path, None)
+                .unwrap_or_else(|e| panic!("Failed to load {rel_path}: {e}"));
+            config
+                .validate()
+                .unwrap_or_else(|e| panic!("Failed to validate {rel_path}: {e}"));
+        }
+    }
+
+    #[test]
     fn test_config_load_with_secrets_dir() {
         use std::fs;
         use std::io::Write;
 
-        let test_dir = std::path::Path::new("test_aad_secrets_dir");
-        if test_dir.exists() {
-            let _ = fs::remove_dir_all(test_dir);
-        }
-        fs::create_dir_all(test_dir).unwrap();
-        let test_dir = fs::canonicalize(test_dir).unwrap();
+        let test_dir = tempfile::tempdir().unwrap();
+        let test_dir_path = fs::canonicalize(test_dir.path()).unwrap();
 
-        fs::write(test_dir.join("db_user"), "secretuser").unwrap();
-        fs::write(test_dir.join("db_pass"), "secretpass").unwrap();
+        fs::write(test_dir_path.join("db_user"), "secretuser\n").unwrap();
+        fs::write(test_dir_path.join("db_pass"), "secretpass\r\n").unwrap();
 
-        let test_config_path = test_dir.join("config.yaml");
+        let test_config_path = test_dir_path.join("config.yaml");
         let mut file = fs::File::create(&test_config_path).unwrap();
         writeln!(file, "database:").unwrap();
         writeln!(file, "  url:").unwrap();
         writeln!(file, "    url: postgres://localhost:5432/aaddb").unwrap();
         writeln!(file, "    username_file: db_user").unwrap();
         writeln!(file, "    password_file: db_pass").unwrap();
+        writeln!(file, "  role: db0_agent_as_data").unwrap();
         writeln!(file, "  max_connections: 5").unwrap();
+        writeln!(file, "  min_connections: 1").unwrap();
+        writeln!(file, "  idle_timeout_seconds: 300").unwrap();
+        writeln!(file, "  max_lifetime_seconds: 1800").unwrap();
         writeln!(file, "webservice:").unwrap();
         writeln!(file, "  address: '0.0.0.0:8080'").unwrap();
         writeln!(file, "  api_prefix: '/api'").unwrap();
@@ -448,7 +467,7 @@ mod tests {
         writeln!(file, "hams:").unwrap();
         writeln!(file, "  name: 'aad-be'").unwrap();
         writeln!(file, "  version: '0.1.0'").unwrap();
-        writeln!(file, "  port: 8079").unwrap();
+        writeln!(file, "  address: '0.0.0.0:8079'").unwrap();
         writeln!(file, "runtime:").unwrap();
         writeln!(file, "  threads: 4").unwrap();
         writeln!(file, "  stack_size: 3000000").unwrap();
@@ -458,19 +477,25 @@ mod tests {
         writeln!(file, "  environment: 'development'").unwrap();
         writeln!(file, "  log_level: 'info'").unwrap();
         writeln!(file, "  fail_debug_delay: 0s").unwrap();
+        writeln!(file, "secrets_watcher:").unwrap();
+        writeln!(file, "  name: 'aad-secrets'").unwrap();
+        writeln!(file, "  debounce_ms: 300").unwrap();
+        writeln!(file, "  poll_interval_seconds: 30").unwrap();
+        writeln!(file, "  max_walk_depth: 8").unwrap();
+        writeln!(file, "  transient_retry_delay_ms: 50").unwrap();
+        writeln!(file, "  probe_timeout_seconds: 5").unwrap();
+        writeln!(file, "  retry_initial_backoff_seconds: 2").unwrap();
+        writeln!(file, "  retry_max_backoff_seconds: 30").unwrap();
 
-        let config = AppConfig::load(&test_config_path, &test_dir).unwrap();
-
-        assert_eq!(config.database.url.username.as_deref(), Some("secretuser"));
-        assert_eq!(config.database.url.password.as_deref(), Some("secretpass"));
+        let config = AppConfig::load(&test_config_path, Some(&test_dir_path)).unwrap();
+        assert!(config.validate().is_ok());
 
         let db_url = config.database.url.connection_url().unwrap();
         assert_eq!(
             db_url.as_str(),
             "postgres://secretuser:secretpass@localhost:5432/aaddb"
         );
-
-        let _ = fs::remove_dir_all(test_dir);
+        assert_eq!(config.database.role.as_deref(), Some("db0_agent_as_data"));
     }
 
     #[test]
