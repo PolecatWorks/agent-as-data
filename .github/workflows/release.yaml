@@ -1,0 +1,27 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+
+jobs:
+  aad-be:
+    uses: polecatworks/ci-workflows/.github/workflows/docker-release.yml@main
+    with:
+      component_dir: aad-be-container
+      image_name: ghcr.io/polecatworks/agent-as-data-be
+    secrets: inherit
+
+  aad-fe:
+    uses: polecatworks/ci-workflows/.github/workflows/docker-release.yml@main
+    with:
+      component_dir: aad-fe-container
+      image_name: ghcr.io/polecatworks/agent-as-data-fe
+    secrets: inherit
+
+  helm:
+    uses: polecatworks/ci-workflows/.github/workflows/helm-release.yml@main
+    with:
+      chart_path: charts/agent-as-data
+    secrets: inherit

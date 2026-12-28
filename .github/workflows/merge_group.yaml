@@ -1,0 +1,66 @@
+name: Publish
+
+on:
+  merge_group:
+    branches: [main]
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      aad_be: ${{ steps.filter.outputs.aad_be }}
+      aad_fe: ${{ steps.filter.outputs.aad_fe }}
+      helm: ${{ steps.filter.outputs.helm }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            aad_be:
+              - 'aad-be-container/**'
+              - '.github/workflows/merge_group.yaml'
+            aad_fe:
+              - 'aad-fe-container/**'
+              - '.github/workflows/merge_group.yaml'
+            helm:
+              - 'charts/**'
+              - '.github/workflows/merge_group.yaml'
+
+  aad-be:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.aad_be == 'true'
+    uses: polecatworks/ci-workflows/.github/workflows/docker-merge_group.yaml@main
+    with:
+      component_dir: aad-be-container
+      image_name: ghcr.io/polecatworks/agent-as-data-be
+    secrets: inherit
+
+  aad-fe:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.aad_fe == 'true'
+    uses: polecatworks/ci-workflows/.github/workflows/docker-merge_group.yaml@main
+    with:
+      component_dir: aad-fe-container
+      image_name: ghcr.io/polecatworks/agent-as-data-fe
+    secrets: inherit
+
+  helm:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.helm == 'true'
+    uses: polecatworks/ci-workflows/.github/workflows/helm-merge_group.yaml@main
+    with:
+      chart_path: charts/agent-as-data
+    secrets: inherit
+
+  integration:
+    needs: [aad-be, aad-fe, helm]
+    if: |
+      always() &&
+      (needs.aad-be.result == 'success' || needs.aad-be.result == 'skipped') &&
+      (needs.aad-fe.result == 'success' || needs.aad-fe.result == 'skipped') &&
+      (needs.helm.result == 'success' || needs.helm.result == 'skipped')
+    uses: polecatworks/ci-workflows/.github/workflows/integration-test-merge_group.yaml@main
+    with:
+      namespace_prefix: agent-as-data
+    secrets: inherit
