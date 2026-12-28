@@ -39,7 +39,12 @@ pub struct CtlArgs {
     pub url: Option<String>,
 
     /// Bearer JWT token for Authorization header.
-    #[arg(long, env = "AAD_CTL_TOKEN", conflicts_with = "token_file", global = true)]
+    #[arg(
+        long,
+        env = "AAD_CTL_TOKEN",
+        conflicts_with = "token_file",
+        global = true
+    )]
     pub token: Option<String>,
 
     /// Path to file containing Bearer JWT token (trimmed).
@@ -275,7 +280,8 @@ pub async fn run_ctl(args: CtlArgs, base_url: &str) -> Result<(), CtlError> {
             id_or_name,
             output,
         } => {
-            let rendered = get_resources(&client, resource_type, id_or_name.as_deref(), output).await?;
+            let rendered =
+                get_resources(&client, resource_type, id_or_name.as_deref(), output).await?;
             println!("{}", rendered);
         }
         CtlCommands::Delete {
@@ -463,8 +469,7 @@ pub async fn apply_plan(
                 .entry(tool_manifest.server_name.clone())
                 .or_insert_with(Uuid::nil);
         } else {
-            let payload =
-                tool_manifest.to_register_request(default_owner_id, allow_degraded_tools);
+            let payload = tool_manifest.to_register_request(default_owner_id, allow_degraded_tools);
             let saved = client.register_tool(&payload).await?;
             inv.tools_by_name
                 .insert(saved.server_name.clone(), saved.id);
@@ -657,8 +662,8 @@ pub async fn get_resources(
             if output == OutputFormat::Table {
                 return Ok(render_table_all(&items, &[], &[], &[]));
             }
-            let val = serde_json::to_value(&items)
-                .map_err(|e| CtlError::Serialization(e.to_string()))?;
+            let val =
+                serde_json::to_value(&items).map_err(|e| CtlError::Serialization(e.to_string()))?;
             format_value(&val, output)
         }
         ResourceSelector::Single(ResourceKind::Tool) => {
@@ -675,8 +680,8 @@ pub async fn get_resources(
             if output == OutputFormat::Table {
                 return Ok(render_table_all(&[], &items, &[], &[]));
             }
-            let val = serde_json::to_value(&items)
-                .map_err(|e| CtlError::Serialization(e.to_string()))?;
+            let val =
+                serde_json::to_value(&items).map_err(|e| CtlError::Serialization(e.to_string()))?;
             format_value(&val, output)
         }
         ResourceSelector::Single(ResourceKind::Skill) => {
@@ -693,8 +698,8 @@ pub async fn get_resources(
             if output == OutputFormat::Table {
                 return Ok(render_table_all(&[], &[], &items, &[]));
             }
-            let val = serde_json::to_value(&items)
-                .map_err(|e| CtlError::Serialization(e.to_string()))?;
+            let val =
+                serde_json::to_value(&items).map_err(|e| CtlError::Serialization(e.to_string()))?;
             format_value(&val, output)
         }
         ResourceSelector::Single(ResourceKind::Agent) => {
@@ -711,8 +716,8 @@ pub async fn get_resources(
             if output == OutputFormat::Table {
                 return Ok(render_table_all(&[], &[], &[], &items));
             }
-            let val = serde_json::to_value(&items)
-                .map_err(|e| CtlError::Serialization(e.to_string()))?;
+            let val =
+                serde_json::to_value(&items).map_err(|e| CtlError::Serialization(e.to_string()))?;
             format_value(&val, output)
         }
     }
@@ -785,13 +790,12 @@ pub async fn delete_resource(
         ResourceKind::Trait => {
             let uuid = match Uuid::parse_str(id_or_name) {
                 Ok(u) => u,
-                Err(_) => find_trait(client, id_or_name)
-                    .await?
-                    .id
-                    .ok_or_else(|| CtlError::ResourceNotFound {
+                Err(_) => find_trait(client, id_or_name).await?.id.ok_or_else(|| {
+                    CtlError::ResourceNotFound {
                         kind: "Trait".to_string(),
                         identifier: id_or_name.to_string(),
-                    })?,
+                    }
+                })?,
             };
             client.delete_trait(uuid).await?;
             uuid
@@ -807,13 +811,12 @@ pub async fn delete_resource(
         ResourceKind::Skill => {
             let uuid = match Uuid::parse_str(id_or_name) {
                 Ok(u) => u,
-                Err(_) => find_skill(client, id_or_name)
-                    .await?
-                    .id
-                    .ok_or_else(|| CtlError::ResourceNotFound {
+                Err(_) => find_skill(client, id_or_name).await?.id.ok_or_else(|| {
+                    CtlError::ResourceNotFound {
                         kind: "Skill".to_string(),
                         identifier: id_or_name.to_string(),
-                    })?,
+                    }
+                })?,
             };
             client.delete_skill(uuid).await?;
             uuid
@@ -821,13 +824,12 @@ pub async fn delete_resource(
         ResourceKind::Agent => {
             let uuid = match Uuid::parse_str(id_or_name) {
                 Ok(u) => u,
-                Err(_) => find_agent(client, id_or_name)
-                    .await?
-                    .id
-                    .ok_or_else(|| CtlError::ResourceNotFound {
+                Err(_) => find_agent(client, id_or_name).await?.id.ok_or_else(|| {
+                    CtlError::ResourceNotFound {
                         kind: "Agent".to_string(),
                         identifier: id_or_name.to_string(),
-                    })?,
+                    }
+                })?,
             };
             client.delete_agent(uuid, hard).await?;
             uuid
@@ -997,8 +999,8 @@ fn render_multidoc_yaml(manifests: &[ResourceManifest]) -> Result<String, CtlErr
     let mut out = String::new();
     for manifest in manifests {
         out.push_str("---\n");
-        let doc = serde_yaml::to_string(manifest)
-            .map_err(|e| CtlError::Serialization(e.to_string()))?;
+        let doc =
+            serde_yaml::to_string(manifest).map_err(|e| CtlError::Serialization(e.to_string()))?;
         out.push_str(&doc);
     }
     Ok(out)
@@ -1027,8 +1029,8 @@ fn write_export_dir(root: &Path, manifests: &[ResourceManifest]) -> Result<(), C
             candidate = subdir.join(format!("{}-{}.yaml", base_slug, *counter));
         }
 
-        let doc = serde_yaml::to_string(manifest)
-            .map_err(|e| CtlError::Serialization(e.to_string()))?;
+        let doc =
+            serde_yaml::to_string(manifest).map_err(|e| CtlError::Serialization(e.to_string()))?;
         fs::write(&candidate, doc).map_err(|source| CtlError::Io {
             path: candidate.display().to_string(),
             source,

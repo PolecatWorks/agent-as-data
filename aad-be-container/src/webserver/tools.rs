@@ -224,51 +224,52 @@ pub async fn register_tool(
         .and_then(|v| v.as_str())
         .ok_or_else(|| AppError::BadRequest("Missing endpoint_config.url".to_string()))?;
 
-    let (cached_capabilities, sync_status, last_sync_error) =
-        if payload.transport_type == crate::models::tool::TransportType::Http {
-            match fetch_mcp_capabilities(url).await {
-                Ok(caps) => (caps, crate::models::tool::SyncStatus::Synced, None),
-                Err(err) if payload.allow_degraded_sync => {
-                    tracing::warn!(
-                        "MCP server '{}' at '{}' unreachable during bootstrap; registering in degraded mode: {}",
-                        payload.server_name,
-                        url,
-                        err
-                    );
-                    (
-                        serde_json::json!({
-                            "tools": [],
-                            "resources": [],
-                            "prompts": []
-                        }),
-                        crate::models::tool::SyncStatus::Degraded,
-                        Some(err),
-                    )
-                }
-                Err(err) => {
-                    tracing::warn!(
-                        "Failed to fetch capabilities from MCP server '{}' at '{}': {}",
-                        payload.server_name,
-                        url,
-                        err
-                    );
-                    return Err(AppError::UnprocessableEntity(format!(
-                        "Failed to connect to MCP server: {}",
-                        err
-                    )));
-                }
+    let (cached_capabilities, sync_status, last_sync_error) = if payload.transport_type
+        == crate::models::tool::TransportType::Http
+    {
+        match fetch_mcp_capabilities(url).await {
+            Ok(caps) => (caps, crate::models::tool::SyncStatus::Synced, None),
+            Err(err) if payload.allow_degraded_sync => {
+                tracing::warn!(
+                    "MCP server '{}' at '{}' unreachable during bootstrap; registering in degraded mode: {}",
+                    payload.server_name,
+                    url,
+                    err
+                );
+                (
+                    serde_json::json!({
+                        "tools": [],
+                        "resources": [],
+                        "prompts": []
+                    }),
+                    crate::models::tool::SyncStatus::Degraded,
+                    Some(err),
+                )
             }
-        } else {
-            (
-                serde_json::json!({
-                    "tools": [],
-                    "resources": [],
-                    "prompts": []
-                }),
-                crate::models::tool::SyncStatus::Synced,
-                None,
-            )
-        };
+            Err(err) => {
+                tracing::warn!(
+                    "Failed to fetch capabilities from MCP server '{}' at '{}': {}",
+                    payload.server_name,
+                    url,
+                    err
+                );
+                return Err(AppError::UnprocessableEntity(format!(
+                    "Failed to connect to MCP server: {}",
+                    err
+                )));
+            }
+        }
+    } else {
+        (
+            serde_json::json!({
+                "tools": [],
+                "resources": [],
+                "prompts": []
+            }),
+            crate::models::tool::SyncStatus::Synced,
+            None,
+        )
+    };
 
     let cached_tools_count = cached_capabilities
         .get("tools")
@@ -924,7 +925,11 @@ mod tests {
             assert!(unk_res.is_err());
             let unk_err = unk_res.unwrap_err();
             assert_eq!(unk_err.status_code(), StatusCode::UNPROCESSABLE_ENTITY);
-            assert!(unk_err.to_string().contains("not found in server capabilities"));
+            assert!(
+                unk_err
+                    .to_string()
+                    .contains("not found in server capabilities")
+            );
 
             // 3. Unknown server fails with 404
             let missing_server_id = Uuid::new_v4();

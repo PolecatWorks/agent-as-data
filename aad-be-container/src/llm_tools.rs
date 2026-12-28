@@ -311,8 +311,10 @@ impl PortableTool for ListFilesTool {
 
         for entry in entries {
             let Ok(entry) = entry else { continue };
-            let Ok(file_name) = entry.file_name().into_string() else { continue };
-            
+            let Ok(file_name) = entry.file_name().into_string() else {
+                continue;
+            };
+
             let mut suffix = "";
             if let Ok(ft) = entry.file_type() {
                 if ft.is_dir() {
@@ -832,7 +834,8 @@ impl PortableTool for GetAgentTool {
     type Output = AadCapabilityToolOutput;
 
     fn description(&self) -> String {
-        "Retrieves a declarative agent definition from Agent-As-Data by UUID or exact name.".to_string()
+        "Retrieves a declarative agent definition from Agent-As-Data by UUID or exact name."
+            .to_string()
     }
 
     fn parameters(&self) -> serde_json::Value {
@@ -932,7 +935,10 @@ impl PortableTool for ListTraitsTool {
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
         let server = crate::mcp::server::AadMcpServer::new(self.state.clone());
         let raw = server
-            .call_tool("list_traits", json!({ "page": args.page, "size": args.size }))
+            .call_tool(
+                "list_traits",
+                json!({ "page": args.page, "size": args.size }),
+            )
             .await
             .map_err(std::io::Error::other)?;
         Ok(parse_mcp_json_output(raw))
@@ -953,7 +959,8 @@ impl PortableTool for ListMcpServersTool {
     type Output = AadCapabilityToolOutput;
 
     fn description(&self) -> String {
-        "Lists registered MCP tool servers in Agent-As-Data and their cached tool capabilities.".to_string()
+        "Lists registered MCP tool servers in Agent-As-Data and their cached tool capabilities."
+            .to_string()
     }
 
     fn parameters(&self) -> serde_json::Value {
@@ -1280,8 +1287,9 @@ pub async fn execute_workspace_tool(
             Ok(serde_json::to_string(&res)?)
         }
         crate::kb_tools::KbNodeReadTool::NAME => {
-            let args: crate::kb_tools::KbNodeReadArgs = serde_json::from_value(args_json.clone())
-                .map_err(|e| WorkspaceToolError::InvalidArguments(tool_name.to_string(), e))?;
+            let args: crate::kb_tools::KbNodeReadArgs =
+                serde_json::from_value(args_json.clone())
+                    .map_err(|e| WorkspaceToolError::InvalidArguments(tool_name.to_string(), e))?;
             let tool = crate::kb_tools::KbNodeReadTool { backend_url };
             let res = tool.call(args).await?;
             Ok(serde_json::to_string(&res)?)
@@ -1294,8 +1302,9 @@ pub async fn execute_workspace_tool(
             Ok(serde_json::to_string(&res)?)
         }
         crate::kb_tools::KbNodeEditTool::NAME => {
-            let args: crate::kb_tools::KbNodeEditArgs = serde_json::from_value(args_json.clone())
-                .map_err(|e| WorkspaceToolError::InvalidArguments(tool_name.to_string(), e))?;
+            let args: crate::kb_tools::KbNodeEditArgs =
+                serde_json::from_value(args_json.clone())
+                    .map_err(|e| WorkspaceToolError::InvalidArguments(tool_name.to_string(), e))?;
             let tool = crate::kb_tools::KbNodeEditTool { backend_url };
             let res = tool.call(args).await?;
             Ok(serde_json::to_string(&res)?)
@@ -1329,8 +1338,7 @@ pub async fn execute_workspace_tool(
             .map_err(|e| WorkspaceToolError::DatabaseLookup(tool_name.to_string(), e))?;
 
             if let Some(row) = row {
-                let endpoint_config: serde_json::Value =
-                    sqlx::Row::get(&row, "endpoint_config");
+                let endpoint_config: serde_json::Value = sqlx::Row::get(&row, "endpoint_config");
                 if let Some(url) = endpoint_config.get("url").and_then(|u| u.as_str()) {
                     let res = crate::webserver::tools::execute_remote_mcp_tool(
                         url,

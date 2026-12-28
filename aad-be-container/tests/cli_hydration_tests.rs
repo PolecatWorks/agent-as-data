@@ -79,11 +79,7 @@ async fn mock_list_traits(
     let size = opts.size.unwrap_or(10) as usize;
     let mut all_ids: Vec<Uuid> = store.traits.keys().copied().collect();
     all_ids.sort();
-    let slice = all_ids
-        .into_iter()
-        .skip(page * size)
-        .take(size)
-        .collect();
+    let slice = all_ids.into_iter().skip(page * size).take(size).collect();
     Ok(Json(ListPages {
         ids: slice,
         pagination: opts,
@@ -751,7 +747,11 @@ async fn test_full_ecosystem_hydration_dry_run_idempotency_and_export_roundtrip(
     assert_eq!(all_synced, 1);
     {
         let s = store.lock().unwrap();
-        assert!(s.tools.values().all(|t| t.sync_status == SyncStatus::Synced));
+        assert!(
+            s.tools
+                .values()
+                .all(|t| t.sync_status == SyncStatus::Synced)
+        );
     }
 
     // 6. Export to multi-doc file AND structured directory, then validate offline --self-contained
@@ -793,9 +793,14 @@ async fn test_full_ecosystem_hydration_dry_run_idempotency_and_export_roundtrip(
         assert_eq!(s.agents.len(), 1);
     }
 
-    delete_resource(&client, ResourceKind::Skill, "plan_semantic_join_path", false)
-        .await
-        .unwrap();
+    delete_resource(
+        &client,
+        ResourceKind::Skill,
+        "plan_semantic_join_path",
+        false,
+    )
+    .await
+    .unwrap();
     delete_resource(&client, ResourceKind::Tool, "data-engine-mcp", false)
         .await
         .unwrap();

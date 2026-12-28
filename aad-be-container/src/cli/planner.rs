@@ -49,7 +49,10 @@ pub fn build_hydration_plan(
                 second_source: format!("{} (doc #{})", item.source_name, item.doc_index),
             });
         }
-        seen.insert(key, format!("{} (doc #{})", item.source_name, item.doc_index));
+        seen.insert(
+            key,
+            format!("{} (doc #{})", item.source_name, item.doc_index),
+        );
 
         match item.manifest {
             ResourceManifest::Trait(t) => traits.push(t),
@@ -204,7 +207,11 @@ fn validate_self_contained_references(
     };
 
     for skill in skills {
-        for tr in skill.implements_traits.iter().chain(skill.uses_traits.iter()) {
+        for tr in skill
+            .implements_traits
+            .iter()
+            .chain(skill.uses_traits.iter())
+        {
             if !trait_names.contains(tr.as_str()) {
                 return Err(CtlError::UnresolvedReference {
                     owner_kind: "Skill".to_string(),
@@ -237,7 +244,11 @@ fn validate_self_contained_references(
     }
 
     for agent in agents {
-        for tr in agent.implements_traits.iter().chain(agent.uses_traits.iter()) {
+        for tr in agent
+            .implements_traits
+            .iter()
+            .chain(agent.uses_traits.iter())
+        {
             if !trait_names.contains(tr.as_str()) {
                 return Err(CtlError::UnresolvedReference {
                     owner_kind: "Agent".to_string(),
@@ -333,11 +344,17 @@ description: core trait
         assert_eq!(plan.traits.len(), 1);
         assert_eq!(plan.tools.len(), 1);
         assert_eq!(
-            plan.skills.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(),
+            plan.skills
+                .iter()
+                .map(|s| s.name.as_str())
+                .collect::<Vec<_>>(),
             vec!["BaseSkill", "HighSkill"]
         );
         assert_eq!(
-            plan.agents.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(),
+            plan.agents
+                .iter()
+                .map(|a| a.name.as_str())
+                .collect::<Vec<_>>(),
             vec!["Specialist", "Orchestrator"]
         );
     }

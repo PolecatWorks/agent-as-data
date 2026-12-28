@@ -86,7 +86,9 @@ pub struct CreateAgentMcpRequest {
     #[schemars(description = "Declarative agent prompt/definition JSON payload.")]
     #[serde(default)]
     pub agent_definition: Value,
-    #[schemars(description = "Model configuration JSON payload (e.g. {\"name\": \"llama3.1:8b\"}).")]
+    #[schemars(
+        description = "Model configuration JSON payload (e.g. {\"name\": \"llama3.1:8b\"})."
+    )]
     #[serde(default)]
     pub model: Value,
     #[schemars(description = "Minimum LLM-as-a-Judge pass threshold (0.0 - 1.0).")]
@@ -150,7 +152,9 @@ pub struct UpdateAgentMcpRequest {
 pub struct DeleteAgentMcpRequest {
     #[schemars(description = "UUID of the agent to archive or delete.")]
     pub id: Uuid,
-    #[schemars(description = "If true, permanently delete instead of soft-archiving (default: false).")]
+    #[schemars(
+        description = "If true, permanently delete instead of soft-archiving (default: false)."
+    )]
     pub hard: Option<bool>,
 }
 
@@ -309,7 +313,9 @@ pub struct GetMcpServerRequest {
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 pub struct SearchAgentContextMcpRequest {
-    #[schemars(description = "Natural-language task query to search across agents, skills, traits, tools, and knowledge.")]
+    #[schemars(
+        description = "Natural-language task query to search across agents, skills, traits, tools, and knowledge."
+    )]
     pub query: String,
     #[schemars(description = "Maximum number of results to return (default: 5).")]
     pub limit: Option<usize>,
@@ -457,7 +463,9 @@ impl AadMcpServer {
     // Agents Registry
     // ------------------------------------------------------------------------
 
-    #[tool(description = "Lists active (non-archived) declarative agents in Agent-As-Data, optionally filtered by exact name.")]
+    #[tool(
+        description = "Lists active (non-archived) declarative agents in Agent-As-Data, optionally filtered by exact name."
+    )]
     pub async fn list_agents(
         &self,
         Parameters(req): Parameters<ListAgentsMcpRequest>,
@@ -477,9 +485,10 @@ impl AadMcpServer {
         Parameters(req): Parameters<GetEntityByIdOrNameRequest>,
     ) -> Result<String, String> {
         if let Some(id) = req.id {
-            let Json(agent) = crate::webserver::agents::get_agent(State(self.pool.clone()), Path(id))
-                .await
-                .map_err(|e| e.to_string())?;
+            let Json(agent) =
+                crate::webserver::agents::get_agent(State(self.pool.clone()), Path(id))
+                    .await
+                    .map_err(|e| e.to_string())?;
             return serde_json::to_string(&agent).map_err(|e| e.to_string());
         }
 
@@ -502,7 +511,9 @@ impl AadMcpServer {
         serde_json::to_string(&agent).map_err(|e| e.to_string())
     }
 
-    #[tool(description = "Searches active agents by natural-language or keyword query across names and descriptions.")]
+    #[tool(
+        description = "Searches active agents by natural-language or keyword query across names and descriptions."
+    )]
     pub async fn search_agents(
         &self,
         Parameters(req): Parameters<SearchAgentsMcpRequest>,
@@ -522,7 +533,9 @@ impl AadMcpServer {
         serde_json::to_string(&results).map_err(|e| e.to_string())
     }
 
-    #[tool(description = "Creates a new declarative agent in the AAD registry and syncs its embeddings.")]
+    #[tool(
+        description = "Creates a new declarative agent in the AAD registry and syncs its embeddings."
+    )]
     pub async fn create_agent(
         &self,
         Parameters(req): Parameters<CreateAgentMcpRequest>,
@@ -560,7 +573,9 @@ impl AadMcpServer {
         serde_json::to_string(&created).map_err(|e| e.to_string())
     }
 
-    #[tool(description = "Updates an existing declarative agent in the AAD registry and refreshes its embeddings.")]
+    #[tool(
+        description = "Updates an existing declarative agent in the AAD registry and refreshes its embeddings."
+    )]
     pub async fn update_agent(
         &self,
         Parameters(req): Parameters<UpdateAgentMcpRequest>,
@@ -617,7 +632,9 @@ impl AadMcpServer {
     // Skills Registry
     // ------------------------------------------------------------------------
 
-    #[tool(description = "Lists managed skills in Agent-As-Data, optionally filtered by a case-insensitive name substring.")]
+    #[tool(
+        description = "Lists managed skills in Agent-As-Data, optionally filtered by a case-insensitive name substring."
+    )]
     pub async fn list_skills(
         &self,
         Parameters(req): Parameters<ListSkillsMcpRequest>,
@@ -638,9 +655,10 @@ impl AadMcpServer {
         Parameters(req): Parameters<GetEntityByIdOrNameRequest>,
     ) -> Result<String, String> {
         if let Some(id) = req.id {
-            let Json(skill) = crate::webserver::skills::get_skill(State(self.pool.clone()), Path(id))
-                .await
-                .map_err(|e| e.to_string())?;
+            let Json(skill) =
+                crate::webserver::skills::get_skill(State(self.pool.clone()), Path(id))
+                    .await
+                    .map_err(|e| e.to_string())?;
             return serde_json::to_string(&skill).map_err(|e| e.to_string());
         }
 
@@ -872,7 +890,9 @@ impl AadMcpServer {
     // Registered MCP Tool Servers
     // ------------------------------------------------------------------------
 
-    #[tool(description = "Lists all MCP tool servers registered in Agent-As-Data along with their sync status and cached tool capabilities.")]
+    #[tool(
+        description = "Lists all MCP tool servers registered in Agent-As-Data along with their sync status and cached tool capabilities."
+    )]
     pub async fn list_mcp_servers(
         &self,
         Parameters(_req): Parameters<EmptyMcpRequest>,
@@ -918,7 +938,9 @@ impl AadMcpServer {
     // Unified Semantic Context Search
     // ------------------------------------------------------------------------
 
-    #[tool(description = "Performs unified semantic/hybrid search across Agents, Skills, Traits, Registered MCP Tools, and Knowledge entities.")]
+    #[tool(
+        description = "Performs unified semantic/hybrid search across Agents, Skills, Traits, Registered MCP Tools, and Knowledge entities."
+    )]
     pub async fn search_agent_context(
         &self,
         Parameters(req): Parameters<SearchAgentContextMcpRequest>,
@@ -1213,7 +1235,9 @@ impl AadMcpServer {
         }
     }
 
-    #[tool(description = "Traverses SPO relational tuples in the knowledge graph starting from a subject.")]
+    #[tool(
+        description = "Traverses SPO relational tuples in the knowledge graph starting from a subject."
+    )]
     pub async fn traverse_knowledge_graph(
         &self,
         Parameters(req): Parameters<GraphTraverseRequest>,
@@ -1305,12 +1329,10 @@ impl AadMcpServer {
             .fetch_all(&self.pool)
             .await
         } else {
-            sqlx::query_as::<_, Thread>(
-                "SELECT * FROM threads ORDER BY created_at DESC LIMIT $1",
-            )
-            .bind(limit)
-            .fetch_all(&self.pool)
-            .await
+            sqlx::query_as::<_, Thread>("SELECT * FROM threads ORDER BY created_at DESC LIMIT $1")
+                .bind(limit)
+                .fetch_all(&self.pool)
+                .await
         }
         .map_err(|e| format!("DB error listing threads: {}", e))?;
         serde_json::to_string(&threads).map_err(|e| e.to_string())
@@ -1352,9 +1374,7 @@ impl AadMcpServer {
         &self,
         Parameters(req): Parameters<UpdateBenchMemoryMcpRequest>,
     ) -> Result<String, String> {
-        let title = req
-            .title
-            .unwrap_or_else(|| "Working Memory".to_string());
+        let title = req.title.unwrap_or_else(|| "Working Memory".to_string());
         let existing_id: Option<Uuid> = sqlx::query_scalar(
             "SELECT id FROM bench_memory WHERE bench_id = $1 AND memory_type = 'working' LIMIT 1",
         )
@@ -1398,7 +1418,9 @@ impl AadMcpServer {
     // Execution
     // ------------------------------------------------------------------------
 
-    #[tool(description = "Executes a registered agent or skill by UUID with the provided prompt and optional context.")]
+    #[tool(
+        description = "Executes a registered agent or skill by UUID with the provided prompt and optional context."
+    )]
     pub async fn execute_agent(
         &self,
         Parameters(req): Parameters<ExecuteAgentMcpRequest>,

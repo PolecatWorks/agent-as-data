@@ -110,8 +110,8 @@ pub async fn write_file(
         std::fs::create_dir_all(&workspace_root)?;
     }
 
-    let safe_path = resolve_safe_path(&workspace_root, &payload.filepath)
-        .map_err(AppError::Forbidden)?;
+    let safe_path =
+        resolve_safe_path(&workspace_root, &payload.filepath).map_err(AppError::Forbidden)?;
 
     if let Some(parent) = safe_path.parent() {
         if !parent.exists() {
@@ -144,8 +144,7 @@ pub async fn read_file(
         return Err(AppError::NotFound("Workspace not found".to_string()));
     }
 
-    let safe_path =
-        resolve_safe_path(&workspace_root, &filepath).map_err(AppError::Forbidden)?;
+    let safe_path = resolve_safe_path(&workspace_root, &filepath).map_err(AppError::Forbidden)?;
 
     if !safe_path.exists() {
         return Err(AppError::NotFound("File not found".to_string()));
@@ -177,8 +176,7 @@ pub async fn list_files(
         _ => "".to_string(),
     };
 
-    let safe_path =
-        resolve_safe_path(&workspace_root, &target_dir).map_err(AppError::Forbidden)?;
+    let safe_path = resolve_safe_path(&workspace_root, &target_dir).map_err(AppError::Forbidden)?;
 
     if !safe_path.exists() {
         return Err(AppError::NotFound("Directory not found".to_string()));
@@ -193,8 +191,10 @@ pub async fn list_files(
 
     for entry in entries {
         let Ok(entry) = entry else { continue };
-        let Ok(file_name) = entry.file_name().into_string() else { continue };
-        
+        let Ok(file_name) = entry.file_name().into_string() else {
+            continue;
+        };
+
         let mut suffix = "";
         if let Ok(ft) = entry.file_type() {
             if ft.is_dir() {
@@ -224,8 +224,8 @@ pub async fn delete_file(
         return Err(AppError::NotFound("Workspace not found".to_string()));
     }
 
-    let safe_path = resolve_safe_path(&workspace_root, &payload.filepath)
-        .map_err(AppError::Forbidden)?;
+    let safe_path =
+        resolve_safe_path(&workspace_root, &payload.filepath).map_err(AppError::Forbidden)?;
 
     if !safe_path.exists() {
         return Err(AppError::NotFound(

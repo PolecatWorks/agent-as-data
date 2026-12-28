@@ -362,13 +362,13 @@ fn parse_raw_tool_call(response: &str) -> Option<serde_json::Value> {
             }
         }
     }
-    
+
     if trimmed.starts_with('{') && trimmed.ends_with('}') {
         if let Ok(v) = serde_json::from_str(trimmed) {
             return Some(v);
         }
     }
-    
+
     if let Some(start) = trimmed.find("```json") {
         let after = &trimmed[start + 7..];
         if let Some(end) = after.find("```") {
@@ -377,7 +377,7 @@ fn parse_raw_tool_call(response: &str) -> Option<serde_json::Value> {
             }
         }
     }
-    
+
     if let Some(start) = trimmed.find("<tool_call>") {
         if let Some(end) = trimmed.find("</tool_call>") {
             let json_slice = &trimmed[start + 11..end].trim();
@@ -386,7 +386,7 @@ fn parse_raw_tool_call(response: &str) -> Option<serde_json::Value> {
             }
         }
     }
-    
+
     if let Some(start) = trimmed.find('{') {
         if let Some(end) = trimmed.rfind('}') {
             if let Ok(v) = serde_json::from_str(&trimmed[start..=end]) {
@@ -394,7 +394,7 @@ fn parse_raw_tool_call(response: &str) -> Option<serde_json::Value> {
             }
         }
     }
-    
+
     None
 }
 
@@ -500,13 +500,16 @@ pub async fn create_message(
 
         if let Err(e) = result {
             if is_run_cancelled(&state_clone.pool, run_id).await {
-                if let Err(sql_err) = record_cancellation_message(&state_clone.pool, thread_id, run_id).await {
+                if let Err(sql_err) =
+                    record_cancellation_message(&state_clone.pool, thread_id, run_id).await
+                {
                     tracing::error!("Failed to record cancellation message: {}", sql_err);
                 }
             } else {
                 let duration_ms = start_time.elapsed().as_millis() as i64;
                 let err_str = match &e {
-                    crate::error::AppError::Message(msg) | crate::error::AppError::ToolHallucination(msg) => msg.clone(),
+                    crate::error::AppError::Message(msg)
+                    | crate::error::AppError::ToolHallucination(msg) => msg.clone(),
                     other => other.to_string(),
                 };
                 if let Err(sql_err) = sqlx::query(
@@ -521,12 +524,13 @@ pub async fn create_message(
                 }
 
                 if let Err(sql_err) = sqlx::query(
-                    "INSERT INTO messages (thread_id, role, content) VALUES ($1, 'system', $2)"
+                    "INSERT INTO messages (thread_id, role, content) VALUES ($1, 'system', $2)",
                 )
                 .bind(thread_id)
                 .bind(format!("[Execution failed: {}]", err_str))
                 .execute(&state_clone.pool)
-                .await {
+                .await
+                {
                     tracing::error!("Failed to insert error system message: {}", sql_err);
                 }
             }
@@ -615,7 +619,11 @@ async fn is_run_cancelled(pool: &sqlx::PgPool, run_id: Uuid) -> bool {
         .unwrap_or(false)
 }
 
-async fn record_cancellation_message(pool: &sqlx::PgPool, thread_id: Uuid, run_id: Uuid) -> Result<(), sqlx::Error> {
+async fn record_cancellation_message(
+    pool: &sqlx::PgPool,
+    thread_id: Uuid,
+    run_id: Uuid,
+) -> Result<(), sqlx::Error> {
     let has_cancel_msg = sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS(SELECT 1 FROM messages WHERE thread_id = $1 AND role = 'system' AND content = '[Action cancelled by user]' AND created_at >= NOW() - INTERVAL '1 minute')"
     )
