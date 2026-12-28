@@ -1,4 +1,4 @@
-name: Helm CI (PR)
+name: Helm CI
 
 on:
   pull_request:

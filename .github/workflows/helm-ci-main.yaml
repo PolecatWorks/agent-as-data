@@ -1,4 +1,4 @@
-name: Helm CI (main)
+name: Helm Publish
 
 on:
   push:

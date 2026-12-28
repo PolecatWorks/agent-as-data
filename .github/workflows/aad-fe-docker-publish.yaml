@@ -1,4 +1,4 @@
-name: AAD-BE Docker
+name: AAD-FE Docker
 
 on:
   merge_group:
@@ -6,16 +6,16 @@ on:
   push:
     branches: [main]
     paths:
-      - 'aad-be-container/**'
-      - '.github/workflows/aad-be-docker-publish.yml'
+      - 'aad-fe-container/**'
+      - '.github/workflows/aad-fe-docker-publish.yaml'
   workflow_dispatch:
 
 jobs:
   docker:
     uses: polecatworks/ci-workflows/.github/workflows/docker-publish.yml@main
     with:
-      component_dir: aad-be-container
-      image_name: ghcr.io/polecatworks/agent-as-data-be
-      deployment_name: agent-as-data-be
+      component_dir: aad-fe-container
+      image_name: ghcr.io/polecatworks/agent-as-data-fe
+      deployment_name: agent-as-data-fe
       namespace: data-agent-dev
     secrets: inherit

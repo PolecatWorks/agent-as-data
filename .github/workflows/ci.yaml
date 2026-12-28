@@ -18,10 +18,10 @@ jobs:
           filters: |
             backend:
               - 'aad-be-container/**'
-              - '.github/workflows/ci.yml'
+              - '.github/workflows/ci.yaml'
             frontend:
               - 'aad-fe-container/**'
-              - '.github/workflows/ci.yml'
+              - '.github/workflows/ci.yaml'
 
   backend-test:
     needs: detect-changes
