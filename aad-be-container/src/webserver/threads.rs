@@ -41,8 +41,8 @@ pub async fn list_threads(
         "SELECT * FROM threads WHERE owner_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3",
     )
     .bind(payload.owner_id)
-    .bind(limit as i64)
-    .bind(offset as i64)
+    .bind(limit)
+    .bind(offset)
     .fetch_all(&state.pool)
     .await?;
 
@@ -54,7 +54,7 @@ pub async fn create_thread(
     Json(payload): Json<CreateThreadRequest>,
 ) -> Result<(StatusCode, Json<Thread>), crate::error::AppError> {
     tracing::info!("Creating thread '{}'", payload.title);
-    let tags_json = payload.tags.map(|t| sqlx::types::Json(t));
+    let tags_json = payload.tags.map(sqlx::types::Json);
 
     // If bench_id not provided, find or create default bench for this owner
     let bench_id = match payload.bench_id {
@@ -133,7 +133,7 @@ pub async fn update_thread(
     Json(payload): Json<UpdateThreadRequest>,
 ) -> Result<Json<Thread>, crate::error::AppError> {
     tracing::info!("Updating thread (ID: {}, title: '{}')", id, payload.title);
-    let tags_json = payload.tags.map(|t| sqlx::types::Json(t));
+    let tags_json = payload.tags.map(sqlx::types::Json);
 
     let thread = sqlx::query_as::<_, Thread>(
         "UPDATE threads SET title = $1, description = $2, tags = $3, updated_at = NOW() WHERE id = $4 RETURNING *"
@@ -336,13 +336,13 @@ async fn process_thread_message(
 
     let response = tokio::time::timeout(state.config.llm.timeout, prompt_future).await??;
 
-    if let Some(call_obj) = parse_raw_tool_call(&response) {
-        if let Some(tool_name) = call_obj.get("name").and_then(|v| v.as_str()) {
-            return Err(crate::error::AppError::ToolHallucination(format!(
-                "Agent hallucinated a raw tool call for '{}' that the framework failed to execute.",
-                tool_name
-            )));
-        }
+    if let Some(call_obj) = parse_raw_tool_call(&response)
+        && let Some(tool_name) = call_obj.get("name").and_then(|v| v.as_str())
+    {
+        return Err(crate::error::AppError::ToolHallucination(format!(
+            "Agent hallucinated a raw tool call for '{}' that the framework failed to execute.",
+            tool_name
+        )));
     }
 
     Ok(response)
@@ -354,45 +354,45 @@ fn parse_raw_tool_call(response: &str) -> Option<serde_json::Value> {
     // Check each line in case the model outputted newline-delimited JSON objects
     for line in trimmed.lines() {
         let line_trimmed = line.trim();
-        if line_trimmed.starts_with('{') && line_trimmed.ends_with('}') {
-            if let Ok(v) = serde_json::from_str::<serde_json::Value>(line_trimmed) {
-                if v.get("name").is_some() {
-                    return Some(v);
-                }
-            }
-        }
-    }
-
-    if trimmed.starts_with('{') && trimmed.ends_with('}') {
-        if let Ok(v) = serde_json::from_str(trimmed) {
+        if line_trimmed.starts_with('{')
+            && line_trimmed.ends_with('}')
+            && let Ok(v) = serde_json::from_str::<serde_json::Value>(line_trimmed)
+            && v.get("name").is_some()
+        {
             return Some(v);
         }
     }
 
+    if trimmed.starts_with('{')
+        && trimmed.ends_with('}')
+        && let Ok(v) = serde_json::from_str(trimmed)
+    {
+        return Some(v);
+    }
+
     if let Some(start) = trimmed.find("```json") {
         let after = &trimmed[start + 7..];
-        if let Some(end) = after.find("```") {
-            if let Ok(v) = serde_json::from_str(after[..end].trim()) {
-                return Some(v);
-            }
+        if let Some(end) = after.find("```")
+            && let Ok(v) = serde_json::from_str(after[..end].trim())
+        {
+            return Some(v);
         }
     }
 
-    if let Some(start) = trimmed.find("<tool_call>") {
-        if let Some(end) = trimmed.find("</tool_call>") {
-            let json_slice = &trimmed[start + 11..end].trim();
-            if let Ok(v) = serde_json::from_str(json_slice) {
-                return Some(v);
-            }
+    if let Some(start) = trimmed.find("<tool_call>")
+        && let Some(end) = trimmed.find("</tool_call>")
+    {
+        let json_slice = &trimmed[start + 11..end].trim();
+        if let Ok(v) = serde_json::from_str(json_slice) {
+            return Some(v);
         }
     }
 
-    if let Some(start) = trimmed.find('{') {
-        if let Some(end) = trimmed.rfind('}') {
-            if let Ok(v) = serde_json::from_str(&trimmed[start..=end]) {
-                return Some(v);
-            }
-        }
+    if let Some(start) = trimmed.find('{')
+        && let Some(end) = trimmed.rfind('}')
+        && let Ok(v) = serde_json::from_str(&trimmed[start..=end])
+    {
+        return Some(v);
     }
 
     None

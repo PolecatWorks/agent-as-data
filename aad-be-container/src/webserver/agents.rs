@@ -631,12 +631,11 @@ pub async fn compile_agent(
                             severity: "error".to_string(),
                         });
                         return Ok(true);
-                    } else if !visited.contains(&child_id) {
-                        if check_cycles(pool, child_id, visited, rec_stack, path, diagnostics)
+                    } else if !visited.contains(&child_id)
+                        && check_cycles(pool, child_id, visited, rec_stack, path, diagnostics)
                             .await?
-                        {
-                            return Ok(true);
-                        }
+                    {
+                        return Ok(true);
                     }
                 }
             }

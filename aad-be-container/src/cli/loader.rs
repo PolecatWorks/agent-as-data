@@ -218,11 +218,11 @@ endpoint_config:
         fs::write(root.join("notes.txt"), "ignored").unwrap();
 
         let vars = TemplateVars::default();
-        let non_rec = load_manifests(&[root.clone()], false, &vars).unwrap();
+        let non_rec = load_manifests(std::slice::from_ref(&root), false, &vars).unwrap();
         assert_eq!(non_rec.len(), 1);
         assert_eq!(non_rec[0].manifest.canonical_name(), "TopTrait");
 
-        let rec = load_manifests(&[root.clone()], true, &vars).unwrap();
+        let rec = load_manifests(std::slice::from_ref(&root), true, &vars).unwrap();
         assert_eq!(rec.len(), 2);
 
         let _ = fs::remove_dir_all(&root);

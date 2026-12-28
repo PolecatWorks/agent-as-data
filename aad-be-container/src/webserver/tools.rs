@@ -761,13 +761,15 @@ mod tests {
                             .and_then(|a| a.get("name"))
                             .and_then(|n| n.as_str());
 
-                        if tool_name == "mock_greeting" && name_arg.is_some() {
+                        if tool_name == "mock_greeting"
+                            && let Some(name) = name_arg
+                        {
                             axum::Json(json!({
                                 "jsonrpc": "2.0",
                                 "id": id,
                                 "result": {
                                     "content": [
-                                        { "type": "text", "text": format!("Mock hello, {}!", name_arg.unwrap()) }
+                                        { "type": "text", "text": format!("Mock hello, {}!", name) }
                                     ],
                                     "isError": false
                                 }

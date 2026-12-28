@@ -180,38 +180,38 @@ pub async fn analyze_markdown(
 
     let response = tokio::time::timeout(state.config.llm.timeout, request.send()).await??;
 
-    if let Some(choice) = response.choice.first() {
-        if let rig_core::completion::message::AssistantContent::Text(text) = choice {
-            let content = text.text.trim();
-            // Try to strip markdown code blocks if the LLM included them despite instructions
-            let content = if content.starts_with("```json") {
-                content
-                    .trim_start_matches("```json")
-                    .trim_end_matches("```")
-                    .trim()
-            } else if content.starts_with("```") {
-                content
-                    .trim_start_matches("```")
-                    .trim_end_matches("```")
-                    .trim()
-            } else {
-                content
-            };
+    if let Some(choice) = response.choice.first()
+        && let rig_core::completion::message::AssistantContent::Text(text) = choice
+    {
+        let content = text.text.trim();
+        // Try to strip markdown code blocks if the LLM included them despite instructions
+        let content = if content.starts_with("```json") {
+            content
+                .trim_start_matches("```json")
+                .trim_end_matches("```")
+                .trim()
+        } else if content.starts_with("```") {
+            content
+                .trim_start_matches("```")
+                .trim_end_matches("```")
+                .trim()
+        } else {
+            content
+        };
 
-            match parse_llm_markdown_analysis(
-                content,
-                &payload.markdown,
-                payload.suggested_topic.as_deref(),
-            ) {
-                Ok(resp) => return Ok(Json(resp)),
-                Err(e) => {
-                    tracing::error!("Failed to parse LLM response as JSON: {}", e);
-                    tracing::error!("Raw LLM response: {}", content);
-                    return Err(crate::error::AppError::LlmExtractionError(format!(
-                        "Failed to parse LLM output: {}",
-                        e
-                    )));
-                }
+        match parse_llm_markdown_analysis(
+            content,
+            &payload.markdown,
+            payload.suggested_topic.as_deref(),
+        ) {
+            Ok(resp) => return Ok(Json(resp)),
+            Err(e) => {
+                tracing::error!("Failed to parse LLM response as JSON: {}", e);
+                tracing::error!("Raw LLM response: {}", content);
+                return Err(crate::error::AppError::LlmExtractionError(format!(
+                    "Failed to parse LLM output: {}",
+                    e
+                )));
             }
         }
     }
@@ -720,7 +720,7 @@ pub async fn search_knowledge(
             score: r.try_get("similarity_score").unwrap_or(0.5),
             search_type: r
                 .try_get("search_type")
-                .unwrap_or_else(|_| crate::models::search::SearchType::Semantic),
+                .unwrap_or(crate::models::search::SearchType::Semantic),
         })
         .collect();
 

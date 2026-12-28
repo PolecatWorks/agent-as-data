@@ -194,7 +194,7 @@ pub async fn create_bench_thread(
         payload.title,
         bench_id
     );
-    let tags_json = payload.tags.map(|t| sqlx::types::Json(t));
+    let tags_json = payload.tags.map(sqlx::types::Json);
 
     let thread = sqlx::query_as::<_, Thread>(
         "INSERT INTO threads (owner_id, bench_id, title, description, tags) VALUES ($1, $2, $3, $4, $5) RETURNING *"

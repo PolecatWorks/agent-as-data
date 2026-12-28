@@ -68,10 +68,10 @@ pub async fn execute_agent(
                 .as_str()
                 .or_else(|| model_val.get("name").and_then(|n| n.as_str()));
 
-            if let Some(m) = m_str {
-                if !m.trim().is_empty() {
-                    target_model = m.to_string();
-                }
+            if let Some(m) = m_str
+                && !m.trim().is_empty()
+            {
+                target_model = m.to_string();
             }
         }
     } else {
@@ -148,20 +148,19 @@ pub async fn execute_agent(
             .and_then(|v| v.as_str())
             .and_then(|v| uuid::Uuid::parse_str(v).ok());
 
-        if bench_id_opt.is_none() {
-            if let Some(tid) = ctx
+        if bench_id_opt.is_none()
+            && let Some(tid) = ctx
                 .get("thread_id")
                 .and_then(|v| v.as_str())
                 .and_then(|v| uuid::Uuid::parse_str(v).ok())
-            {
-                bench_id_opt =
-                    sqlx::query_scalar::<_, Uuid>("SELECT bench_id FROM threads WHERE id = $1")
-                        .bind(tid)
-                        .fetch_optional(&state.pool)
-                        .await
-                        .unwrap_or(None)
-                        .or(Some(tid));
-            }
+        {
+            bench_id_opt =
+                sqlx::query_scalar::<_, Uuid>("SELECT bench_id FROM threads WHERE id = $1")
+                    .bind(tid)
+                    .fetch_optional(&state.pool)
+                    .await
+                    .unwrap_or(None)
+                    .or(Some(tid));
         }
 
         if let Some(bench_id) = bench_id_opt {

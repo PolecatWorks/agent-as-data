@@ -97,12 +97,10 @@ pub fn extract_statistical_envelopes(
         .iter()
         .filter_map(|item| {
             if let Ok(summary) = serde_json::from_value::<StatisticalEnvelopeSummary>(item.clone())
+                && (summary.recommended_alternative_method.is_some()
+                    || summary.adjustment_method.is_some())
             {
-                if summary.recommended_alternative_method.is_some()
-                    || summary.adjustment_method.is_some()
-                {
-                    return Some(summary);
-                }
+                return Some(summary);
             }
 
             let tool = item.get("tool")?.as_str()?.to_string();

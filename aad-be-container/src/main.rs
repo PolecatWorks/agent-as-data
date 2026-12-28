@@ -32,7 +32,7 @@ pub enum Commands {
     /// Display application version
     Version,
     /// Hydrate, validate, inspect, export, and manage AAD resources via REST API
-    Ctl(CtlArgs),
+    Ctl(Box<CtlArgs>),
 }
 
 fn init_logging(log_level: &str) {
@@ -74,15 +74,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             })();
 
             if let Err(e) = result {
-                if let Some(d) = delay {
-                    if !d.is_zero() {
-                        tracing::error!(
-                            "Serve failed: {}. Sleeping for {:?} before exiting...",
-                            e,
-                            d
-                        );
-                        std::thread::sleep(d);
-                    }
+                if let Some(d) = delay
+                    && !d.is_zero()
+                {
+                    tracing::error!(
+                        "Serve failed: {}. Sleeping for {:?} before exiting...",
+                        e,
+                        d
+                    );
+                    std::thread::sleep(d);
                 }
                 return Err(e);
             }
@@ -116,15 +116,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             })();
 
             if let Err(e) = result {
-                if let Some(d) = delay {
-                    if !d.is_zero() {
-                        tracing::error!(
-                            "Migrate failed: {}. Sleeping for {:?} before exiting...",
-                            e,
-                            d
-                        );
-                        std::thread::sleep(d);
-                    }
+                if let Some(d) = delay
+                    && !d.is_zero()
+                {
+                    tracing::error!(
+                        "Migrate failed: {}. Sleeping for {:?} before exiting...",
+                        e,
+                        d
+                    );
+                    std::thread::sleep(d);
                 }
                 return Err(e);
             }
@@ -133,6 +133,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("aad-be {}", VERSION);
         }
         Commands::Ctl(ctl_args) => {
+            let ctl_args = *ctl_args;
             if let CtlCommands::Validate {
                 ref file,
                 recursive,
