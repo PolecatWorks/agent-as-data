@@ -1,16 +1,20 @@
 name: Publish
 
 on:
+  pull_request:
+    branches: [main]
   merge_group:
     branches: [main]
 
 jobs:
   detect-changes:
+    if: github.event_name == 'merge_group'
     runs-on: ubuntu-24.04
     outputs:
       aad_be: ${{ steps.filter.outputs.aad_be }}
       aad_fe: ${{ steps.filter.outputs.aad_fe }}
       helm: ${{ steps.filter.outputs.helm }}
+      integration_tests: ${{ steps.filter.outputs.integration_tests }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -25,6 +29,9 @@ jobs:
               - '.github/workflows/merge_group.yaml'
             helm:
               - 'charts/**'
+              - '.github/workflows/merge_group.yaml'
+            integration_tests:
+              - 'integration-tests/**'
               - '.github/workflows/merge_group.yaml'
 
   aad-be:
@@ -54,9 +61,10 @@ jobs:
     secrets: inherit
 
   integration:
-    needs: [aad-be, aad-fe, helm]
+    needs: [detect-changes, aad-be, aad-fe, helm]
     if: |
       always() &&
+      (needs.detect-changes.outputs.aad_be == 'true' || needs.detect-changes.outputs.aad_fe == 'true' || needs.detect-changes.outputs.helm == 'true' || needs.detect-changes.outputs.integration_tests == 'true') &&
       (needs.aad-be.result == 'success' || needs.aad-be.result == 'skipped') &&
       (needs.aad-fe.result == 'success' || needs.aad-fe.result == 'skipped') &&
       (needs.helm.result == 'success' || needs.helm.result == 'skipped')
@@ -64,3 +72,22 @@ jobs:
     with:
       namespace_prefix: agent-as-data
     secrets: inherit
+
+  tests-complete:
+    needs: [aad-be, aad-fe, helm, integration]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify all merge_group jobs
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "Merge group tests deferred until merge_group."
+            exit 0
+          fi
+          for res in "${{ needs.aad-be.result }}" "${{ needs.aad-fe.result }}" "${{ needs.helm.result }}" "${{ needs.integration.result }}"; do
+            if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
+              echo "Merge group check failed (result: $res)"
+              exit 1
+            fi
+          done
+          echo "All merge_group checks passed."
