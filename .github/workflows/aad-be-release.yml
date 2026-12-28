@@ -1,0 +1,17 @@
+name: AAD-BE Release
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+    paths:
+      - 'aad-be-container/**'
+      - '.github/workflows/aad-be-release.yml'
+
+jobs:
+  release:
+    uses: polecatworks/ci-workflows/.github/workflows/docker-release.yml@main
+    with:
+      component_dir: aad-be-container
+      image_name: ghcr.io/polecatworks/agent-as-data-be
+    secrets: inherit

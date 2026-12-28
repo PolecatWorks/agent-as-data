@@ -1,0 +1,17 @@
+name: AAD-FE Release
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+    paths:
+      - 'aad-fe-container/**'
+      - '.github/workflows/aad-fe-release.yml'
+
+jobs:
+  release:
+    uses: polecatworks/ci-workflows/.github/workflows/docker-release.yml@main
+    with:
+      component_dir: aad-fe-container
+      image_name: ghcr.io/polecatworks/agent-as-data-fe
+    secrets: inherit

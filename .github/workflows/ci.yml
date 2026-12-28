@@ -1,12 +1,12 @@
-name: CI Workflow
+name: CI
 
 on:
   pull_request:
+    branches: [main]
 
 jobs:
   detect-changes:
-    name: Detect Changes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
@@ -15,7 +15,6 @@ jobs:
       - uses: dorny/paths-filter@v3
         id: filter
         with:
-          ref: ${{ github.event.merge_group.base_ref || github.ref }}
           filters: |
             backend:
               - 'aad-be-container/**'
@@ -25,77 +24,18 @@ jobs:
               - '.github/workflows/ci.yml'
 
   backend-test:
-    name: Build & Test Backend
     needs: detect-changes
     if: needs.detect-changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: pgvector/pgvector:pg18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: agent_as_data
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: 'aad-be-container -> target'
-
-      - name: Run Cargo Check
-        run: RUSTFLAGS="--cfg tokio_unstable" cargo check --manifest-path aad-be-container/Cargo.toml
-
-      - name: Run Backend Tests
-        env:
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/agent_as_data
-        run: RUSTFLAGS="--cfg tokio_unstable" cargo test --manifest-path aad-be-container/Cargo.toml
+    uses: polecatworks/ci-workflows/.github/workflows/rust-ci.yml@main
+    with:
+      working_dir: aad-be-container
+      postgres_image: pgvector/pgvector:pg18
+      postgres_db: agent_as_data_test
 
   frontend-test:
-    name: Build & Test Frontend
     needs: detect-changes
     if: needs.detect-changes.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-          cache-dependency-path: aad-fe-container/package-lock.json
-
-      - name: Cache Angular Build
-        uses: actions/cache@v4
-        with:
-          path: aad-fe-container/.angular/cache
-          key: ${{ runner.os }}-angular-${{ hashFiles('aad-fe-container/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-angular-
-
-      - name: Install dependencies
-        run: npm ci
-        working-directory: aad-fe-container
-
-      - name: Run Frontend Build
-        run: npm run build
-        working-directory: aad-fe-container
-
-      - name: Run Frontend Tests
-        run: npm run test -- --watch=false --browsers=ChromeHeadless
-        working-directory: aad-fe-container
+    uses: polecatworks/ci-workflows/.github/workflows/node-ci.yml@main
+    with:
+      working_dir: aad-fe-container
+      test_command: "npm run test -- --watch=false --browsers=ChromeHeadless"
