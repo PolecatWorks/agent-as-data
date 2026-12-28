@@ -1,9 +1,8 @@
 use axum::{
-    Json,
+    Json, Router,
     extract::{Path, State},
     http::StatusCode,
     routing::{get, post},
-    Router,
 };
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
@@ -49,8 +48,9 @@ pub async fn execute_agent(
     if let Some(r) = agent_row {
         agent_version = r.get("current_version");
         agent_guardrail_config = r.try_get("guardrail_config").ok().flatten();
-        let agent_def: serde_json::Value =
-            r.try_get("agent_definition").unwrap_or(serde_json::Value::Null);
+        let agent_def: serde_json::Value = r
+            .try_get("agent_definition")
+            .unwrap_or(serde_json::Value::Null);
         if let Some(s) = agent_def.as_str() {
             system_prompt = s.to_string();
         } else if !agent_def.is_null() {
@@ -63,10 +63,11 @@ pub async fn execute_agent(
         if payload.model.is_none() {
             let model_val: serde_json::Value =
                 r.try_get("model").unwrap_or(serde_json::Value::Null);
-                
-            let m_str = model_val.as_str()
+
+            let m_str = model_val
+                .as_str()
                 .or_else(|| model_val.get("name").and_then(|n| n.as_str()));
-                
+
             if let Some(m) = m_str {
                 if !m.trim().is_empty() {
                     target_model = m.to_string();
@@ -76,15 +77,24 @@ pub async fn execute_agent(
     } else {
         is_skill = true;
         // Check skills table
-        let skill_row =
-            sqlx::query("SELECT name, current_version, definition, description FROM skills WHERE id = $1")
-                .bind(agent_id)
-                .fetch_optional(&state.pool)
-                .await
-                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Fetch Error: {}", e)))?;
+        let skill_row = sqlx::query(
+            "SELECT name, current_version, definition, description FROM skills WHERE id = $1",
+        )
+        .bind(agent_id)
+        .fetch_optional(&state.pool)
+        .await
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("Fetch Error: {}", e),
+            )
+        })?;
 
         let Some(sr) = skill_row else {
-            return Err((StatusCode::NOT_FOUND, "Agent or Skill not found".to_string()));
+            return Err((
+                StatusCode::NOT_FOUND,
+                "Agent or Skill not found".to_string(),
+            ));
         };
 
         agent_version = sr.get("current_version");
@@ -123,37 +133,58 @@ pub async fn execute_agent(
 
     tracing::info!(
         "LLM Agent Execution Prompt dispatched [Agent ID: {} | Model: {} | Endpoint: {}]:\n--- FULL PROMPT START ---\n{}\n--- FULL PROMPT END ---",
-        agent_id, target_model, state.config.llm.ollama_url, full_prompt
+        agent_id,
+        target_model,
+        state.config.llm.ollama_url,
+        full_prompt
     );
 
     let mut req_builder = model.completion_request(&full_prompt);
 
     // Inject filesystem tools if bench_id or thread_id is available in context
     if let Some(ctx) = &payload.context {
-        let mut bench_id_opt = ctx.get("bench_id")
+        let mut bench_id_opt = ctx
+            .get("bench_id")
             .and_then(|v| v.as_str())
             .and_then(|v| uuid::Uuid::parse_str(v).ok());
 
         if bench_id_opt.is_none() {
-            if let Some(tid) = ctx.get("thread_id").and_then(|v| v.as_str()).and_then(|v| uuid::Uuid::parse_str(v).ok()) {
-                bench_id_opt = sqlx::query_scalar::<_, Uuid>("SELECT bench_id FROM threads WHERE id = $1")
-                    .bind(tid)
-                    .fetch_optional(&state.pool)
-                    .await
-                    .unwrap_or(None)
-                    .or(Some(tid));
+            if let Some(tid) = ctx
+                .get("thread_id")
+                .and_then(|v| v.as_str())
+                .and_then(|v| uuid::Uuid::parse_str(v).ok())
+            {
+                bench_id_opt =
+                    sqlx::query_scalar::<_, Uuid>("SELECT bench_id FROM threads WHERE id = $1")
+                        .bind(tid)
+                        .fetch_optional(&state.pool)
+                        .await
+                        .unwrap_or(None)
+                        .or(Some(tid));
             }
         }
 
         if let Some(bench_id) = bench_id_opt {
             use rig_core::tool::portable_tool_definition;
             req_builder = req_builder
-                .tool(portable_tool_definition(&crate::llm_tools::ReadFileTool { bench_id }))
-                .tool(portable_tool_definition(&crate::llm_tools::WriteFileTool { bench_id }))
-                .tool(portable_tool_definition(&crate::llm_tools::ReplaceInFileTool { bench_id }))
-                .tool(portable_tool_definition(&crate::llm_tools::ListFilesTool { bench_id }))
-                .tool(portable_tool_definition(&crate::llm_tools::DeleteFileTool { bench_id }))
-                .tool(portable_tool_definition(&crate::llm_tools::RenameFileTool { bench_id }));
+                .tool(portable_tool_definition(&crate::llm_tools::ReadFileTool {
+                    bench_id,
+                }))
+                .tool(portable_tool_definition(&crate::llm_tools::WriteFileTool {
+                    bench_id,
+                }))
+                .tool(portable_tool_definition(
+                    &crate::llm_tools::ReplaceInFileTool { bench_id },
+                ))
+                .tool(portable_tool_definition(&crate::llm_tools::ListFilesTool {
+                    bench_id,
+                }))
+                .tool(portable_tool_definition(
+                    &crate::llm_tools::DeleteFileTool { bench_id },
+                ))
+                .tool(portable_tool_definition(
+                    &crate::llm_tools::RenameFileTool { bench_id },
+                ));
         }
     }
 
@@ -162,36 +193,36 @@ pub async fn execute_agent(
     // Robot Framework integration tests (test_journey_03_rag_execution, test_journey_07_judge_evaluation,
     // test_journey_09_developer_ui_studio, test_journey_12_agent_soft_delete) invoke execute_agent /
     // search_and_execute in CI/Garden environments where Ollama is not deployed and assert status == completed.
-    let output_text =
-        match tokio::time::timeout(timeout_duration, model.completion(req)).await {
-            Ok(Ok(response)) => {
-                if let rig_core::completion::message::AssistantContent::Text(text) =
-                    &response.choice[0]
-                {
-                    text.text.clone()
-                } else {
-                    format!("Execution output for agent {}", agent_id)
-                }
+    let output_text = match tokio::time::timeout(timeout_duration, model.completion(req)).await {
+        Ok(Ok(response)) => {
+            if let rig_core::completion::message::AssistantContent::Text(text) = &response.choice[0]
+            {
+                text.text.clone()
+            } else {
+                format!("Execution output for agent {}", agent_id)
             }
-            Ok(Err(e)) => {
-                tracing::warn!("Ollama live prompt failed, falling back to mock output: {}", e);
-                format!(
-                    "Execution output for agent {}: processed prompt '{}'",
-                    agent_id, payload.prompt
-                )
-            }
-            Err(_) => {
-                tracing::warn!(
-                    "Ollama request timed out after {}s, falling back to mock output",
-                    state.config.llm.timeout.as_secs()
-                );
-                format!(
-                    "Execution output for agent {}: processed prompt '{}'",
-                    agent_id, payload.prompt
-                )
-            }
-        };
-
+        }
+        Ok(Err(e)) => {
+            tracing::warn!(
+                "Ollama live prompt failed, falling back to mock output: {}",
+                e
+            );
+            format!(
+                "Execution output for agent {}: processed prompt '{}'",
+                agent_id, payload.prompt
+            )
+        }
+        Err(_) => {
+            tracing::warn!(
+                "Ollama request timed out after {}s, falling back to mock output",
+                state.config.llm.timeout.as_secs()
+            );
+            format!(
+                "Execution output for agent {}: processed prompt '{}'",
+                agent_id, payload.prompt
+            )
+        }
+    };
 
     // --- STATISTICAL RIGOR GUARDRAILS (Spec 44) ---
     let mut final_output_text = output_text;
@@ -206,8 +237,11 @@ pub async fn execute_agent(
         crate::guardrails::parse_statistical_rigor_config(agent_guardrail_config.as_ref())
     {
         let envelopes = crate::guardrails::extract_statistical_envelopes(payload.context.as_ref());
-        let eval =
-            crate::guardrails::evaluate_statistical_rigor(&final_output_text, &envelopes, &stat_cfg);
+        let eval = crate::guardrails::evaluate_statistical_rigor(
+            &final_output_text,
+            &envelopes,
+            &stat_cfg,
+        );
 
         if !eval.provenance_run_ids.is_empty() {
             tool_calls_json = serde_json::json!(
@@ -234,21 +268,25 @@ pub async fn execute_agent(
 
     // --- METRICS & USAGE TELEMETRY ---
 
-    metrics::counter!("llm_tokens_total", "type" => "prompt", "model" => target_model.clone()).increment((full_prompt.len() / 4) as u64);
-    metrics::counter!("llm_tokens_total", "type" => "completion", "model" => target_model.clone()).increment((final_output_text.len() / 4) as u64);
+    metrics::counter!("llm_tokens_total", "type" => "prompt", "model" => target_model.clone())
+        .increment((full_prompt.len() / 4) as u64);
+    metrics::counter!("llm_tokens_total", "type" => "completion", "model" => target_model.clone())
+        .increment((final_output_text.len() / 4) as u64);
 
     if is_skill {
         metrics::counter!(
             "skill_execution_total",
             "skill_id" => agent_id.to_string(),
             "model" => target_model.clone()
-        ).increment(1);
+        )
+        .increment(1);
     } else {
         metrics::counter!(
             "agent_execution_total",
             "agent_id" => agent_id.to_string(),
             "model" => target_model.clone()
-        ).increment(1);
+        )
+        .increment(1);
     }
 
     // We mock the token usage as we don't get it from the standard completion API easily in this naive run

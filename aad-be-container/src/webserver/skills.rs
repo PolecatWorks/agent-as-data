@@ -1,10 +1,9 @@
 use crate::error::AppError;
 use axum::{
-    Json,
+    Json, Router,
     extract::{Path, State},
     http::StatusCode,
     routing::{get, post},
-    Router,
 };
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
@@ -17,16 +16,17 @@ use crate::{
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_skills).post(create_skill))
-        .route("/{id}", get(get_skill).put(update_skill).delete(delete_skill))
+        .route(
+            "/{id}",
+            get(get_skill).put(update_skill).delete(delete_skill),
+        )
         .route("/{id}/promote", post(promote_skill))
         .route("/{id}/demote", post(demote_skill))
         .route("/{id}/ai-review", post(ai_review_skill))
         .route("/{id}/sync-embeddings", post(sync_skill_embeddings))
 }
 
-pub async fn list_skills(
-    State(pool): State<PgPool>,
-) -> Result<Json<Vec<Skill>>, AppError> {
+pub async fn list_skills(State(pool): State<PgPool>) -> Result<Json<Vec<Skill>>, AppError> {
     let skills = sqlx::query_as::<_, Skill>(
         "SELECT id, name, description, definition, tags, current_version, owner_id, attached_skills, attached_tools, input_schema, output_schema, implementation, implements_traits, uses_traits FROM skills ORDER BY created_at DESC"
     )
@@ -56,9 +56,18 @@ pub async fn create_skill(
     Json(payload): Json<Skill>,
 ) -> Result<(StatusCode, Json<Skill>), AppError> {
     let skill_id = payload.id.unwrap_or_else(Uuid::new_v4);
-    let input_schema = payload.input_schema.clone().unwrap_or_else(|| serde_json::json!({}));
-    let output_schema = payload.output_schema.clone().unwrap_or_else(|| serde_json::json!({}));
-    let implementation = payload.implementation.clone().unwrap_or_else(|| serde_json::json!({}));
+    let input_schema = payload
+        .input_schema
+        .clone()
+        .unwrap_or_else(|| serde_json::json!({}));
+    let output_schema = payload
+        .output_schema
+        .clone()
+        .unwrap_or_else(|| serde_json::json!({}));
+    let implementation = payload
+        .implementation
+        .clone()
+        .unwrap_or_else(|| serde_json::json!({}));
     let current_version = if payload.current_version.is_empty()
         || payload.current_version == "0"
         || payload.current_version == "1"
@@ -68,7 +77,12 @@ pub async fn create_skill(
         payload.current_version.clone()
     };
 
-    tracing::info!("Creating skill '{}' (ID: {}, version: {})", payload.name, skill_id, current_version);
+    tracing::info!(
+        "Creating skill '{}' (ID: {}, version: {})",
+        payload.name,
+        skill_id,
+        current_version
+    );
 
     let row = sqlx::query(
         r#"
@@ -129,7 +143,11 @@ pub async fn create_skill(
         tracing::warn!(error = %e, skill_id = %final_id, "Failed to sync skill embeddings");
     }
 
-    tracing::info!("Skill '{}' saved successfully (ID: {})", payload.name, final_id);
+    tracing::info!(
+        "Skill '{}' saved successfully (ID: {})",
+        payload.name,
+        final_id
+    );
 
     Ok((StatusCode::CREATED, Json(response_skill)))
 }
@@ -140,9 +158,18 @@ pub async fn update_skill(
     Json(payload): Json<Skill>,
 ) -> Result<Json<Skill>, AppError> {
     tracing::info!("Updating skill '{}' (ID: {})", payload.name, id);
-    let input_schema = payload.input_schema.clone().unwrap_or_else(|| serde_json::json!({}));
-    let output_schema = payload.output_schema.clone().unwrap_or_else(|| serde_json::json!({}));
-    let implementation = payload.implementation.clone().unwrap_or_else(|| serde_json::json!({}));
+    let input_schema = payload
+        .input_schema
+        .clone()
+        .unwrap_or_else(|| serde_json::json!({}));
+    let output_schema = payload
+        .output_schema
+        .clone()
+        .unwrap_or_else(|| serde_json::json!({}));
+    let implementation = payload
+        .implementation
+        .clone()
+        .unwrap_or_else(|| serde_json::json!({}));
     let current_version = crate::models::bump_minor_version(&payload.current_version);
 
     sqlx::query(
@@ -199,8 +226,7 @@ pub async fn delete_skill(
     sqlx::query("DELETE FROM skills WHERE id = $1")
         .bind(id)
         .execute(&pool)
-        .await
-        ?;
+        .await?;
 
     // Purge embeddings for the deleted skill
     crate::webserver::search::purge_entity_embeddings(&pool, id).await?;
@@ -300,8 +326,7 @@ pub async fn demote_skill(
     let skill_row = sqlx::query("SELECT name, description, owner_id FROM skills WHERE id = $1")
         .bind(id)
         .fetch_optional(&pool)
-        .await
-        ?
+        .await?
         .ok_or(AppError::NotFound("Skill not found".to_string()))?;
 
     let name: String = skill_row.try_get("name")?;
@@ -320,8 +345,7 @@ pub async fn demote_skill(
     .bind(&description)
     .bind(owner_id)
     .execute(&pool)
-    .await
-    ?;
+    .await?;
 
     Ok(Json(serde_json::json!({
         "skill_id": id,
@@ -337,8 +361,7 @@ pub async fn sync_skill_embeddings(
     let skill_row = sqlx::query("SELECT name, description, definition FROM skills WHERE id = $1")
         .bind(id)
         .fetch_optional(&pool)
-        .await
-        ?;
+        .await?;
 
     let skill_row = match skill_row {
         Some(row) => row,
@@ -357,8 +380,7 @@ pub async fn sync_skill_embeddings(
         Some(description.as_str()),
         &[("definition", &definition)],
     )
-    .await
-    ?;
+    .await?;
 
     Ok(Json(crate::models::SyncEmbeddingsResponse {
         status: "success".to_string(),
@@ -372,7 +394,6 @@ pub async fn ai_review_skill(
     Path(skill_id): Path<Uuid>,
     Json(payload): Json<crate::models::ReviewSkillRequest>,
 ) -> Result<Json<crate::models::ReviewSkillResponse>, AppError> {
-
     // 1. Gather similarities from pgvector
     let raw_search_results = sqlx::query(
         "
@@ -405,7 +426,10 @@ pub async fn ai_review_skill(
             continue;
         }
 
-        similar_skills_context.push_str(&format!("Skill Name: {}\nDescription: {}\n---\n", name, desc));
+        similar_skills_context.push_str(&format!(
+            "Skill Name: {}\nDescription: {}\n---\n",
+            name, desc
+        ));
         similarities.push(crate::models::SimilarSkillInfo {
             id,
             name,
@@ -418,11 +442,11 @@ pub async fn ai_review_skill(
     let mut system_prompt = "You are an expert AI skill reviewer and architect. Your job is to review skill descriptions, provide constructive feedback, and suggest a rewritten description that is clear, complete, and well-formatted. Also, evaluate overlaps with similar skills and provide reasoning for the overlap.".to_string();
 
     if let Some(reviewer_id) = payload.reviewer_skill_id {
-        let reviewer_row = sqlx::query("SELECT name, description, definition FROM skills WHERE id = $1")
-            .bind(reviewer_id)
-            .fetch_optional(&state.pool)
-            .await
-            ?;
+        let reviewer_row =
+            sqlx::query("SELECT name, description, definition FROM skills WHERE id = $1")
+                .bind(reviewer_id)
+                .fetch_optional(&state.pool)
+                .await?;
 
         if let Some(r) = reviewer_row {
             let def: String = r.get("definition");
@@ -443,7 +467,6 @@ pub async fn ai_review_skill(
 
     let ollama_client = builder.build()?;
 
-
     let prompt = format!(
         "Review the following skill.\nSkill Name: {}\nTags: {}\n\nCurrent Description:\n{}\n\nSimilar Existing Skills in the system:\n{}\n\nPlease provide your response in valid JSON format with the following keys:\n- \"feedback\": A string with your review feedback.\n- \"suggested_rewrite\": A string with the improved description.\n- \"similar_skills\": An array of objects, each containing \"id\", \"name\", \"description\", and \"overlap_reasoning\". You MUST match the IDs from the provided Similar Existing Skills list if you include them. You can omit a similar skill if you don't think there's a meaningful overlap.",
         payload.skill_name,
@@ -452,9 +475,9 @@ pub async fn ai_review_skill(
         similar_skills_context
     );
 
-
-    use rig::prelude::{Prompt, AgentClientExt};
-    let agent = ollama_client.agent(&state.config.llm.model)
+    use rig::prelude::{AgentClientExt, Prompt};
+    let agent = ollama_client
+        .agent(&state.config.llm.model)
         .preamble(&system_prompt)
         .build();
 

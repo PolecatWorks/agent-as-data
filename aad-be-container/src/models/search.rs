@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 use std::fmt;
+use uuid::Uuid;
 
-#[derive(Deserialize, Serialize, Debug, Clone, Copy, PartialEq, Eq, sqlx::Type, schemars::JsonSchema)]
+#[derive(
+    Deserialize, Serialize, Debug, Clone, Copy, PartialEq, Eq, sqlx::Type, schemars::JsonSchema,
+)]
 #[sqlx(type_name = "VARCHAR")]
 pub enum EntityType {
     #[sqlx(rename = "agents")]
@@ -34,7 +36,9 @@ impl fmt::Display for EntityType {
     }
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, Copy, PartialEq, Eq, sqlx::Type, schemars::JsonSchema)]
+#[derive(
+    Deserialize, Serialize, Debug, Clone, Copy, PartialEq, Eq, sqlx::Type, schemars::JsonSchema,
+)]
 #[sqlx(type_name = "VARCHAR", rename_all = "snake_case")]
 #[serde(rename_all = "snake_case")]
 pub enum SearchType {

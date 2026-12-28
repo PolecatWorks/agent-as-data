@@ -371,9 +371,7 @@ pub async fn test_agent(
         .base_url(state.config.llm.ollama_url.as_str())
         .api_key(rig_core::client::Nothing);
 
-    let ollama_client = builder
-        .build()
-        ?;
+    let ollama_client = builder.build()?;
 
     use rig_core::client::CompletionClient;
     use rig_core::completion::CompletionModel;
@@ -601,7 +599,8 @@ pub async fn compile_agent(
         rec_stack: &'a mut std::collections::HashSet<Uuid>,
         path: &'a mut Vec<Uuid>,
         diagnostics: &'a mut Vec<DiagnosticMessage>,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<bool, sqlx::Error>> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<bool, sqlx::Error>> + Send + 'a>>
+    {
         Box::pin(async move {
             visited.insert(current_id);
             rec_stack.insert(current_id);
@@ -618,7 +617,8 @@ pub async fn compile_agent(
 
                 for child_id in attached {
                     if rec_stack.contains(&child_id) {
-                        let cycle_path: Vec<String> = path.iter().map(|id| id.to_string()).collect();
+                        let cycle_path: Vec<String> =
+                            path.iter().map(|id| id.to_string()).collect();
                         diagnostics.push(DiagnosticMessage {
                             code: "ERR_CIRCULAR_DELEGATION".to_string(),
                             message: format!(
@@ -632,7 +632,9 @@ pub async fn compile_agent(
                         });
                         return Ok(true);
                     } else if !visited.contains(&child_id) {
-                        if check_cycles(pool, child_id, visited, rec_stack, path, diagnostics).await? {
+                        if check_cycles(pool, child_id, visited, rec_stack, path, diagnostics)
+                            .await?
+                        {
                             return Ok(true);
                         }
                     }

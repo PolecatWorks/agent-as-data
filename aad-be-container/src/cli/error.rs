@@ -65,9 +65,7 @@ pub enum CtlError {
         reference: String,
     },
 
-    #[error(
-        "Unsupported resource type '{0}' (expected: trait, tool, skill, agent, or all)"
-    )]
+    #[error("Unsupported resource type '{0}' (expected: trait, tool, skill, agent, or all)")]
     UnsupportedResourceType(String),
 
     #[error("Resource not found: {kind} '{identifier}'")]

@@ -160,11 +160,13 @@ impl AadApiClient {
             });
         }
 
-        resp.json::<T>().await.map_err(|source| CtlError::HttpTransport {
-            method: method.to_string(),
-            url: url.to_string(),
-            source,
-        })
+        resp.json::<T>()
+            .await
+            .map_err(|source| CtlError::HttpTransport {
+                method: method.to_string(),
+                url: url.to_string(),
+                source,
+            })
     }
 
     async fn send_empty(&self, method: Method, url: &str) -> Result<(), CtlError> {
@@ -261,7 +263,8 @@ impl AadApiClient {
 
     pub async fn sync_tool(&self, id: Uuid) -> Result<SyncToolResponse, CtlError> {
         let url = self.endpoint(&format!("agents/tools/{}/sync", id));
-        self.send_json(Method::POST, &url, Option::<&()>::None).await
+        self.send_json(Method::POST, &url, Option::<&()>::None)
+            .await
     }
 
     pub async fn delete_tool(&self, id: Uuid) -> Result<(), CtlError> {

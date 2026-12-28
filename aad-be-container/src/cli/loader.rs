@@ -63,11 +63,7 @@ pub fn load_manifests(
     Ok(loaded)
 }
 
-fn collect_yaml_files(
-    dir: &Path,
-    recursive: bool,
-    out: &mut Vec<PathBuf>,
-) -> Result<(), CtlError> {
+fn collect_yaml_files(dir: &Path, recursive: bool, out: &mut Vec<PathBuf>) -> Result<(), CtlError> {
     let mut entries: Vec<PathBuf> = fs::read_dir(dir)
         .map_err(|source| CtlError::Io {
             path: dir.display().to_string(),
@@ -130,12 +126,11 @@ pub fn parse_yaml_stream(
 
     for (idx, doc) in de.enumerate() {
         let doc_index = idx + 1;
-        let yaml_val =
-            serde_yaml::Value::deserialize(doc).map_err(|e| CtlError::YamlParse {
-                source_name: source_name.to_string(),
-                doc_index,
-                message: e.to_string(),
-            })?;
+        let yaml_val = serde_yaml::Value::deserialize(doc).map_err(|e| CtlError::YamlParse {
+            source_name: source_name.to_string(),
+            doc_index,
+            message: e.to_string(),
+        })?;
 
         // Ignore empty YAML documents (e.g. leading/trailing `---` separators or comment-only blocks)
         if yaml_val.is_null() {

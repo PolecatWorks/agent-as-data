@@ -15,10 +15,7 @@ pub struct TemplateVars {
 impl TemplateVars {
     /// Builds template variables from an optional YAML `--vars-file` and repeatable
     /// `--var KEY=VALUE` CLI overrides (CLI overrides take precedence).
-    pub fn from_sources(
-        vars_file: Option<&Path>,
-        cli_vars: &[String],
-    ) -> Result<Self, CtlError> {
+    pub fn from_sources(vars_file: Option<&Path>, cli_vars: &[String]) -> Result<Self, CtlError> {
         let mut values = BTreeMap::new();
 
         if let Some(path) = vars_file {
@@ -155,7 +152,9 @@ mod tests {
     #[test]
     fn test_render_fails_on_unbound_required_var() {
         let vars = TemplateVars::default();
-        let err = vars.render("url: \"${MISSING_URL}\"", "tool.yaml").unwrap_err();
+        let err = vars
+            .render("url: \"${MISSING_URL}\"", "tool.yaml")
+            .unwrap_err();
         assert!(matches!(
             err,
             CtlError::UnboundTemplateVariable { ref name, .. } if name == "MISSING_URL"
@@ -171,7 +170,10 @@ mod tests {
 
         let vars =
             TemplateVars::from_sources(Some(&vars_path), &["A=from_cli".to_string()]).unwrap();
-        assert_eq!(vars.render("${A}|${B}", "doc.yaml").unwrap(), "from_cli|only_file");
+        assert_eq!(
+            vars.render("${A}|${B}", "doc.yaml").unwrap(),
+            "from_cli|only_file"
+        );
 
         let _ = fs::remove_dir_all(&dir);
     }

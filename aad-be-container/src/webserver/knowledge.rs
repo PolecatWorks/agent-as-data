@@ -178,11 +178,7 @@ pub async fn analyze_markdown(
         .temperature(0.2)
         .max_tokens(4096);
 
-    let response = tokio::time::timeout(
-        state.config.llm.timeout,
-        request.send(),
-    )
-    .await??;
+    let response = tokio::time::timeout(state.config.llm.timeout, request.send()).await??;
 
     if let Some(choice) = response.choice.first() {
         if let rig_core::completion::message::AssistantContent::Text(text) = choice {
@@ -211,13 +207,18 @@ pub async fn analyze_markdown(
                 Err(e) => {
                     tracing::error!("Failed to parse LLM response as JSON: {}", e);
                     tracing::error!("Raw LLM response: {}", content);
-                    return Err(crate::error::AppError::LlmExtractionError(format!("Failed to parse LLM output: {}", e)));
+                    return Err(crate::error::AppError::LlmExtractionError(format!(
+                        "Failed to parse LLM output: {}",
+                        e
+                    )));
                 }
             }
         }
     }
 
-    Err(crate::error::AppError::LlmExtractionError("Failed to extract knowledge from LLM response".to_string()))
+    Err(crate::error::AppError::LlmExtractionError(
+        "Failed to extract knowledge from LLM response".to_string(),
+    ))
 }
 
 pub async fn import_document(
@@ -277,8 +278,7 @@ pub async fn import_document(
         .bind(idx as i32)
         .bind(chunk)
         .execute(&mut *tx)
-        .await
-        ?;
+        .await?;
     }
 
     let mut created_concepts = Vec::new();
@@ -325,8 +325,7 @@ pub async fn import_document(
             .bind(idx as i32)
             .bind(chunk)
             .execute(&mut *tx)
-            .await
-            ?;
+            .await?;
         }
 
         if payload.create_tuples {
@@ -454,8 +453,7 @@ pub async fn ingest_knowledge(
         .bind(idx as i32)
         .bind(chunk)
         .execute(&pool)
-        .await
-        ?;
+        .await?;
     }
 
     // 3. Insert Tuples if provided
@@ -532,8 +530,7 @@ pub async fn get_knowledge_tuples(
     )
     .bind(id)
     .fetch_all(&pool)
-    .await
-    ?;
+    .await?;
 
     Ok(Json(tuples))
 }
@@ -595,10 +592,7 @@ pub async fn update_knowledge(
         payload.metadata
     };
 
-    let mut tx = pool
-        .begin()
-        .await
-        ?;
+    let mut tx = pool.begin().await?;
 
     let updated_node = sqlx::query_as::<_, KnowledgeNode>(
         r#"
@@ -626,14 +620,12 @@ pub async fn update_knowledge(
         sqlx::query("DELETE FROM knowledge_tuples WHERE source_node_id = $1")
             .bind(id)
             .execute(&mut *tx)
-            .await
-            ?;
+            .await?;
 
         sqlx::query("DELETE FROM knowledge_embeddings WHERE node_id = $1")
             .bind(id)
             .execute(&mut *tx)
-            .await
-            ?;
+            .await?;
 
         let chunks = chunk_text(&new_content, 200);
         for (idx, chunk) in chunks.iter().enumerate() {
@@ -649,8 +641,7 @@ pub async fn update_knowledge(
             .bind(idx as i32)
             .bind(chunk)
             .execute(&mut *tx)
-            .await
-            ?;
+            .await?;
         }
     }
 
@@ -658,8 +649,7 @@ pub async fn update_knowledge(
         sqlx::query("DELETE FROM knowledge_tuples WHERE source_node_id = $1")
             .bind(id)
             .execute(&mut *tx)
-            .await
-            ?;
+            .await?;
 
         for tuple in payload.tuples {
             let tuple_id = Uuid::new_v4();
@@ -681,9 +671,7 @@ pub async fn update_knowledge(
             ?;
         }
     }
-    tx.commit()
-        .await
-        ?;
+    tx.commit().await?;
 
     Ok(Json(updated_node))
 }
@@ -721,8 +709,7 @@ pub async fn search_knowledge(
     .bind(mock_embedding_str)
     .bind(limit)
     .fetch_all(&pool)
-    .await
-    ?;
+    .await?;
 
     let results = rows
         .into_iter()
@@ -756,8 +743,7 @@ pub async fn traverse_graph(
     )
     .bind(&payload.subject)
     .fetch_all(&pool)
-    .await
-    ?;
+    .await?;
 
     let results = rows
         .into_iter()

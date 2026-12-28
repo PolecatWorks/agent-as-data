@@ -49,8 +49,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut delay = None;
 
             let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-                let config =
-                    AppConfig::load(&cli.config_path, cli.secrets_dir.as_deref()).map_err(|e| {
+                let config = AppConfig::load(&cli.config_path, cli.secrets_dir.as_deref())
+                    .map_err(|e| {
                         init_logging("info");
                         tracing::error!("Failed to load config: {}", e);
                         format!("Fail-Fast Error: Failed to load config: {}", e)
@@ -91,8 +91,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut delay = None;
 
             let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-                let config =
-                    AppConfig::load(&cli.config_path, cli.secrets_dir.as_deref()).map_err(|e| {
+                let config = AppConfig::load(&cli.config_path, cli.secrets_dir.as_deref())
+                    .map_err(|e| {
                         init_logging("info");
                         tracing::error!("Failed to load config: {}", e);
                         format!("Fail-Fast Error: Failed to load config: {}", e)

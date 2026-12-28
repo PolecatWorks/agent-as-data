@@ -173,18 +173,13 @@ impl axum::response::IntoResponse for AppError {
                 axum::http::StatusCode::INTERNAL_SERVER_ERROR,
                 format!("Prompt Error: {}", error),
             ),
-            AppError::ToolHallucination(msg) => (
-                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
-                msg,
-            ),
-            AppError::LlmExtractionError(msg) => (
-                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
-                msg,
-            ),
-            AppError::Cancelled(msg) => (
-                axum::http::StatusCode::CONFLICT,
-                msg,
-            ),
+            AppError::ToolHallucination(msg) => {
+                (axum::http::StatusCode::INTERNAL_SERVER_ERROR, msg)
+            }
+            AppError::LlmExtractionError(msg) => {
+                (axum::http::StatusCode::INTERNAL_SERVER_ERROR, msg)
+            }
+            AppError::Cancelled(msg) => (axum::http::StatusCode::CONFLICT, msg),
         };
 
         (status, axum::Json(ErrorResponse { message })).into_response()

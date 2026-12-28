@@ -12,7 +12,10 @@ pub mod threads;
 pub mod tools;
 pub mod traits;
 
-use axum::{Router, routing::{get, post}};
+use axum::{
+    Router,
+    routing::{get, post},
+};
 use axum_prometheus::PrometheusMetricLayer;
 use tower_http::trace::{DefaultMakeSpan, DefaultOnRequest, DefaultOnResponse, TraceLayer};
 use tracing::{Level, info};
@@ -68,14 +71,12 @@ pub fn app_router(state: AppState) -> Router {
         router = router.nest("/api/v1", v1_routes(state.clone()));
     }
 
-    router
-        .layer(metric_layer)
-        .layer(
-            TraceLayer::new_for_http()
-                .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
-                .on_request(DefaultOnRequest::new().level(Level::INFO))
-                .on_response(DefaultOnResponse::new().level(Level::INFO)),
-        )
+    router.layer(metric_layer).layer(
+        TraceLayer::new_for_http()
+            .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
+            .on_request(DefaultOnRequest::new().level(Level::INFO))
+            .on_response(DefaultOnResponse::new().level(Level::INFO)),
+    )
 }
 
 pub async fn start_webserver(
@@ -319,7 +320,12 @@ mod tests {
                 )
                 .await
                 .unwrap();
-            assert_eq!(res.status(), StatusCode::OK, "URI {} should return 200", uri);
+            assert_eq!(
+                res.status(),
+                StatusCode::OK,
+                "URI {} should return 200",
+                uri
+            );
             let bytes = res.into_body().collect().await.unwrap().to_bytes();
             let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
             let tools = body["result"]["tools"].as_array().unwrap();

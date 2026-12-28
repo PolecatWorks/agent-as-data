@@ -140,7 +140,9 @@ pub async fn service_main(
     };
 
     hams_harness.ready_signal.enable();
-    info!("HaMS health sidecar started on port 8079 with readiness probe enabled and shutdown hook registered.");
+    info!(
+        "HaMS health sidecar started on port 8079 with readiness probe enabled and shutdown hook registered."
+    );
 
     // 6. Start Axum Main REST Webservice
     let res = start_webserver(app_state, &config.webservice, ct.clone()).await;

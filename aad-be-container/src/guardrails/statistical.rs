@@ -518,7 +518,8 @@ mod tests {
     }
 
     #[test]
-    fn test_assumption_violation_gate_flags_ignored_normality_failure_and_passes_when_mwu_reported() {
+    fn test_assumption_violation_gate_flags_ignored_normality_failure_and_passes_when_mwu_reported()
+    {
         let envelopes = vec![StatisticalEnvelopeSummary {
             tool: "stat_hypothesis_test".to_string(),
             provenance_run_id: Some("prov-001".to_string()),
@@ -560,7 +561,8 @@ mod tests {
             test_count: 20,
             is_experimental: true,
         }];
-        let resp = "Segment 7 had p = 0.031 (n = 200, Cohen's d = 0.25, 95% CI [0.02, 0.48], prov-002).";
+        let resp =
+            "Segment 7 had p = 0.031 (n = 200, Cohen's d = 0.25, 95% CI [0.02, 0.48], prov-002).";
         let eval_bad = evaluate_statistical_rigor(resp, &unadjusted, &default_soft_config());
         assert_eq!(eval_bad.status, StatisticalRigorStatus::Warned);
         assert!(
