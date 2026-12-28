@@ -19,13 +19,13 @@ jobs:
           filters: |
             backend:
               - 'aad-be-container/**'
-              - '.github/workflows/ci.yaml'
+              - '.github/workflows/pr-push.yaml'
             frontend:
               - 'aad-fe-container/**'
-              - '.github/workflows/ci.yaml'
+              - '.github/workflows/pr-push.yaml'
             helm:
               - 'charts/**'
-              - '.github/workflows/ci.yaml'
+              - '.github/workflows/pr-push.yaml'
 
   backend-test:
     needs: detect-changes
