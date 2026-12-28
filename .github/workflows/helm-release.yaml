@@ -6,7 +6,7 @@ on:
       - '*.*.*'
     paths:
       - 'charts/**'
-      - '.github/workflows/helm-release.yml'
+      - '.github/workflows/helm-release.yaml'
 
 jobs:
   helm-release:
