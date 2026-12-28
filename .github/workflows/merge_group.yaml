@@ -1,3 +1,5 @@
+# Skip tests on pull_request and run on merge_group.
+---
 name: Publish
 
 on:
