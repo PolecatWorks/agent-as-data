@@ -1,4 +1,4 @@
-# Test BE and FE and Helm
+# Test BE and FE and Helm. These are the cheap tests that are run ahead of the expensive tests (via group_merge)
 ---
 name: CI
 
