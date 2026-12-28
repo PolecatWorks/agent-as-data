@@ -1,0 +1,18 @@
+name: Prune
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+
+jobs:
+  prune-dev-packages:
+    uses: polecatworks/ci-workflows/.github/workflows/prune-dev-packages.yml@main
+    with:
+      packages_json: '["agent-as-data-be","agent-as-data-fe","agent-as-data/helm/agent-as-data"]'
+    secrets: inherit
+
+  prune-gh-pages:
+    uses: polecatworks/ci-workflows/.github/workflows/prune-gh-pages.yml@main
+    with:
+      keep_count: 10
+    secrets: inherit

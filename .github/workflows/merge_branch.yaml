@@ -1,0 +1,54 @@
+name: Merge Branch
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      aad_be: ${{ steps.filter.outputs.aad_be }}
+      aad_fe: ${{ steps.filter.outputs.aad_fe }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            aad_be:
+              - 'aad-be-container/**'
+              - '.github/workflows/merge_branch.yaml'
+            aad_fe:
+              - 'aad-fe-container/**'
+              - '.github/workflows/merge_branch.yaml'
+
+  aad-be:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.aad_be == 'true'
+    uses: polecatworks/ci-workflows/.github/workflows/docker-merge_branch.yaml@main
+    with:
+      component_dir: aad-be-container
+      image_name: ghcr.io/polecatworks/agent-as-data-be
+      deployment_name: agent-as-data-be
+      namespace: data-agent-dev
+    secrets: inherit
+
+  aad-be-docs:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.aad_be == 'true'
+    uses: polecatworks/ci-workflows/.github/workflows/rust-merge_branch.yaml@main
+    with:
+      working_dir: aad-be-container
+    secrets: inherit
+
+  aad-fe:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.aad_fe == 'true'
+    uses: polecatworks/ci-workflows/.github/workflows/docker-merge_branch.yaml@main
+    with:
+      component_dir: aad-fe-container
+      image_name: ghcr.io/polecatworks/agent-as-data-fe
+      deployment_name: agent-as-data-fe
+      namespace: data-agent-dev
+    secrets: inherit
