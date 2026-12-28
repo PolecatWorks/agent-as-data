@@ -97,6 +97,7 @@ aad-be-migrate:
 	cargo run -- migrate
 
 aad-be-test:
+	cd aad-be-container && cargo clippy --all-targets -- -D warnings
 	cd aad-be-container && cargo test
 
 aad-be-docker:

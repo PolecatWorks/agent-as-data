@@ -769,7 +769,8 @@ async fn test_full_ecosystem_hydration_dry_run_idempotency_and_export_roundtrip(
     export_resources(&client, None, None, Some(&export_tree), false)
         .await
         .unwrap();
-    let tree_plan = run_validate_offline(&[export_tree.clone()], true, true, None, &[]).unwrap();
+    let tree_plan =
+        run_validate_offline(std::slice::from_ref(&export_tree), true, true, None, &[]).unwrap();
     assert_eq!(tree_plan.total_count(), 6);
     assert!(export_tree.join("traits").is_dir());
     assert!(export_tree.join("tools").is_dir());

@@ -41,16 +41,12 @@ impl fmt::Display for EntityType {
 )]
 #[sqlx(type_name = "VARCHAR", rename_all = "snake_case")]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum SearchType {
+    #[default]
     Semantic,
     Fulltext,
     Hybrid,
-}
-
-impl Default for SearchType {
-    fn default() -> Self {
-        SearchType::Semantic
-    }
 }
 
 impl fmt::Display for SearchType {

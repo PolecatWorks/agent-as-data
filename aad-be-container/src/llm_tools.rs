@@ -128,10 +128,10 @@ impl PortableTool for WriteFileTool {
         let safe_path = resolve_safe_path(&workspace_root, &args.filepath)
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::PermissionDenied, e))?;
 
-        if let Some(parent) = safe_path.parent() {
-            if !parent.exists() {
-                std::fs::create_dir_all(parent)?;
-            }
+        if let Some(parent) = safe_path.parent()
+            && !parent.exists()
+        {
+            std::fs::create_dir_all(parent)?;
         }
 
         std::fs::write(&safe_path, &args.content)?;
@@ -316,10 +316,10 @@ impl PortableTool for ListFilesTool {
             };
 
             let mut suffix = "";
-            if let Ok(ft) = entry.file_type() {
-                if ft.is_dir() {
-                    suffix = "/";
-                }
+            if let Ok(ft) = entry.file_type()
+                && ft.is_dir()
+            {
+                suffix = "/";
             }
             files.push(format!("{}{}", file_name, suffix));
         }
@@ -486,10 +486,10 @@ impl PortableTool for RenameFileTool {
             ));
         }
 
-        if let Some(parent) = new_safe_path.parent() {
-            if !parent.exists() {
-                std::fs::create_dir_all(parent)?;
-            }
+        if let Some(parent) = new_safe_path.parent()
+            && !parent.exists()
+        {
+            std::fs::create_dir_all(parent)?;
         }
 
         std::fs::rename(&old_safe_path, &new_safe_path)?;
@@ -541,7 +541,7 @@ impl PortableTool for ReadBenchMemoryTool {
         .bind(self.bench_id)
         .fetch_optional(&self.pool)
         .await
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, format!("Database error reading bench memory: {}", e)))?;
+        .map_err(|e| std::io::Error::other(format!("Database error reading bench memory: {}", e)))?;
 
         Ok(ReadBenchMemoryOutput {
             content: rec.unwrap_or_default(),
@@ -605,9 +605,7 @@ impl PortableTool for ListSkillsTool {
         let rows: Vec<(String, String)> = sqlx::query_as("SELECT name, description FROM skills")
             .fetch_all(&self.pool)
             .await
-            .map_err(|e| {
-                std::io::Error::new(std::io::ErrorKind::Other, format!("Database error: {}", e))
-            })?;
+            .map_err(|e| std::io::Error::other(format!("Database error: {}", e)))?;
 
         let skills = rows
             .into_iter()
@@ -663,9 +661,7 @@ impl PortableTool for ViewSkillTool {
         .bind(&args.skill_name)
         .fetch_optional(&self.pool)
         .await
-        .map_err(|e| {
-            std::io::Error::new(std::io::ErrorKind::Other, format!("Database error: {}", e))
-        })?;
+        .map_err(|e| std::io::Error::other(format!("Database error: {}", e)))?;
 
         if let Some(skill) = skill_res {
             Ok(ViewSkillOutput {
@@ -729,10 +725,7 @@ impl PortableTool for UpdateBenchMemoryTool {
             .execute(&self.pool)
             .await
             .map_err(|e| {
-                std::io::Error::new(
-                    std::io::ErrorKind::Other,
-                    format!("Database error appending bench memory: {}", e),
-                )
+                std::io::Error::other(format!("Database error appending bench memory: {}", e))
             })?;
         } else {
             sqlx::query(
@@ -748,10 +741,7 @@ impl PortableTool for UpdateBenchMemoryTool {
             .execute(&self.pool)
             .await
             .map_err(|e| {
-                std::io::Error::new(
-                    std::io::ErrorKind::Other,
-                    format!("Database error updating bench memory: {}", e),
-                )
+                std::io::Error::other(format!("Database error updating bench memory: {}", e))
             })?;
         }
 
@@ -777,7 +767,7 @@ pub struct AadCapabilityToolOutput {
 }
 
 fn parse_mcp_json_output(raw: String) -> AadCapabilityToolOutput {
-    let parsed = serde_json::from_str(&raw).unwrap_or_else(|_| serde_json::Value::String(raw));
+    let parsed = serde_json::from_str(&raw).unwrap_or(serde_json::Value::String(raw));
     AadCapabilityToolOutput { result: parsed }
 }
 

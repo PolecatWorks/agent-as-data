@@ -113,10 +113,10 @@ pub async fn write_file(
     let safe_path =
         resolve_safe_path(&workspace_root, &payload.filepath).map_err(AppError::Forbidden)?;
 
-    if let Some(parent) = safe_path.parent() {
-        if !parent.exists() {
-            std::fs::create_dir_all(parent)?;
-        }
+    if let Some(parent) = safe_path.parent()
+        && !parent.exists()
+    {
+        std::fs::create_dir_all(parent)?;
     }
 
     std::fs::write(&safe_path, payload.content)?;
@@ -196,10 +196,10 @@ pub async fn list_files(
         };
 
         let mut suffix = "";
-        if let Ok(ft) = entry.file_type() {
-            if ft.is_dir() {
-                suffix = "/";
-            }
+        if let Ok(ft) = entry.file_type()
+            && ft.is_dir()
+        {
+            suffix = "/";
         }
         files.push(format!("{}{}", file_name, suffix));
     }

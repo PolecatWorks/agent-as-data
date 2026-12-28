@@ -75,15 +75,19 @@ mod tests {
 
     #[test]
     fn test_empty_server_name() {
-        let mut config = McpConfig::default();
-        config.server_name = "   ".to_string();
+        let config = McpConfig {
+            server_name: "   ".to_string(),
+            ..Default::default()
+        };
         assert!(matches!(config.validate(), Err(McpError::EmptyServerName)));
     }
 
     #[test]
     fn test_empty_instructions() {
-        let mut config = McpConfig::default();
-        config.instructions = "   ".to_string();
+        let config = McpConfig {
+            instructions: "   ".to_string(),
+            ..Default::default()
+        };
         assert!(matches!(
             config.validate(),
             Err(McpError::EmptyInstructions)
