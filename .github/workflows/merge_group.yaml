@@ -62,7 +62,7 @@ jobs:
       chart_path: charts/agent-as-data
     secrets: inherit
 
-  integration:
+  integration-tests:
     needs: [detect-changes, aad-be, aad-fe, helm]
     if: |
       always() &&
@@ -76,13 +76,13 @@ jobs:
     secrets: inherit
 
   tests-complete:
-    needs: [aad-be, aad-fe, helm, integration]
+    needs: [aad-be, aad-fe, helm, integration-tests]
     if: always() && github.event_name == 'merge_group'
     runs-on: ubuntu-24.04
     steps:
       - name: Verify all merge_group jobs
         run: |
-          for res in "${{ needs.aad-be.result }}" "${{ needs.aad-fe.result }}" "${{ needs.helm.result }}" "${{ needs.integration.result }}"; do
+          for res in "${{ needs.aad-be.result }}" "${{ needs.aad-fe.result }}" "${{ needs.helm.result }}" "${{ needs.integration-tests.result }}"; do
             if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
               echo "Merge group check failed (result: $res)"
               exit 1
