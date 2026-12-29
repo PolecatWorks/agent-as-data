@@ -11,8 +11,8 @@ jobs:
       aad_be: ${{ steps.filter.outputs.aad_be }}
       aad_fe: ${{ steps.filter.outputs.aad_fe }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v6
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
