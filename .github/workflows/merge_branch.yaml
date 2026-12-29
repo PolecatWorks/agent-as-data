@@ -52,3 +52,15 @@ jobs:
       deployment_name: agent-as-data-fe
       namespace: data-agent-dev
     secrets: inherit
+
+  fluxcd:
+    needs: [aad-be, aad-fe]
+    if: always() && (needs.aad-be.result == 'success' || needs.aad-fe.result == 'success')
+    uses: polecatworks/ci-workflows/.github/workflows/fluxcd-merge_branch.yaml@main
+    with:
+      fluxcd_file: fluxcd-dev/agent-as-data.yaml
+      ui_dir: aad-fe-container
+      ui_release_name: agent-as-data-fe
+      be_dir: aad-be-container
+      be_release_name: agent-as-data-be
+    secrets: inherit
