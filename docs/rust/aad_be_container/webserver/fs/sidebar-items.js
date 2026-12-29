@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["delete_file","list_files","read_file","router","write_file"],"struct":["DeleteFileRequest","FileOperationResponse","ListFilesRequest","ListFilesResponse","ReadFileResponse","WriteFileRequest"]};

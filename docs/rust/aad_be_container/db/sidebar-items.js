@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["DatabaseError"],"fn":["build_connect_options","init_db_pool","probe_connect_options","verify_pgvector_extension"]};

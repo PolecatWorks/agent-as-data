@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["base_url_from_webservice_config","normalize_base_url","resolve_bearer_token"],"struct":["AadApiClient"]};

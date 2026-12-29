@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["delete_tool","execute_remote_mcp_tool","fetch_mcp_capabilities","get_tool","list_tools","register_tool","router","sync_tool","sync_tool_capabilities_embeddings","sync_tool_embeddings","test_tool_execution"]};

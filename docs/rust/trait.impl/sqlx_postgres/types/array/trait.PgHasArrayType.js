@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["aad_be_container",[["impl PgHasArrayType for <a class=\"enum\" href=\"aad_be_container/models/search/enum.EntityType.html\" title=\"enum aad_be_container::models::search::EntityType\">EntityType</a>",0],["impl PgHasArrayType for <a class=\"enum\" href=\"aad_be_container/models/execution/enum.ExecutionStatus.html\" title=\"enum aad_be_container::models::execution::ExecutionStatus\">ExecutionStatus</a>",0],["impl PgHasArrayType for <a class=\"enum\" href=\"aad_be_container/models/thread/enum.MessageRole.html\" title=\"enum aad_be_container::models::thread::MessageRole\">MessageRole</a>",0],["impl PgHasArrayType for <a class=\"enum\" href=\"aad_be_container/models/run/enum.RunPhase.html\" title=\"enum aad_be_container::models::run::RunPhase\">RunPhase</a>",0],["impl PgHasArrayType for <a class=\"enum\" href=\"aad_be_container/models/run/enum.RunStatus.html\" title=\"enum aad_be_container::models::run::RunStatus\">RunStatus</a>",0],["impl PgHasArrayType for <a class=\"enum\" href=\"aad_be_container/models/search/enum.SearchType.html\" title=\"enum aad_be_container::models::search::SearchType\">SearchType</a>",0],["impl PgHasArrayType for <a class=\"enum\" href=\"aad_be_container/models/tool/enum.SyncPolicy.html\" title=\"enum aad_be_container::models::tool::SyncPolicy\">SyncPolicy</a>",0],["impl PgHasArrayType for <a class=\"enum\" href=\"aad_be_container/models/tool/enum.SyncStatus.html\" title=\"enum aad_be_container::models::tool::SyncStatus\">SyncStatus</a>",0],["impl PgHasArrayType for <a class=\"enum\" href=\"aad_be_container/models/tool/enum.TransportType.html\" title=\"enum aad_be_container::models::tool::TransportType\">TransportType</a>",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1678]}

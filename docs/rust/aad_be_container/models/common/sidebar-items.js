@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["bump_minor_version","default_version"],"struct":["ListPages","PageOptions"]};

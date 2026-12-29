@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["purge_entity_embeddings","router","semantic_search","sync_entity_embeddings"]};

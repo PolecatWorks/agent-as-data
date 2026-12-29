@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["create_trait","delete_trait","get_trait","list_traits","router","sync_trait_embeddings","update_trait"]};

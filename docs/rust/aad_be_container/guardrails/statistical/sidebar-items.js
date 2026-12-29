@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["GuardrailError"],"fn":["evaluate_statistical_rigor","extract_statistical_envelopes","parse_statistical_rigor_config"],"struct":["AssumptionCheckSummary","StatisticalEnvelopeSummary","StatisticalRigorEvaluation"]};

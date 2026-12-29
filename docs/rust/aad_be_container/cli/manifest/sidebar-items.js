@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ResourceKind","ResourceManifest","ResourceSelector"],"fn":["slugify_name"],"struct":["AgentManifest","LoadedManifest","SkillManifest","ToolManifest","TraitManifest"]};

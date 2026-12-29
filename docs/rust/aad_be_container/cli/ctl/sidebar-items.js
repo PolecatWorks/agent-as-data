@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["CtlCommands","OutputFormat"],"fn":["apply_plan","delete_resource","export_resources","get_resources","run_ctl","run_validate_offline","sync_tools"],"struct":["ApplySummary","CtlArgs"]};

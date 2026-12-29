@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["SyncPolicy","SyncStatus","TransportType"],"struct":["RegisterToolRequest","RegisterToolResponse","SyncToolResponse","TestToolRequest","TestToolResponse","Tool"]};

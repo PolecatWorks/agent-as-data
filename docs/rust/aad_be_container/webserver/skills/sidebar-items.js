@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["ai_review_skill","create_skill","delete_skill","demote_skill","get_skill","list_skills","promote_skill","router","sync_skill_embeddings","update_skill"]};

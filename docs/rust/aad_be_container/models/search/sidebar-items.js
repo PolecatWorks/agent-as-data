@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["EntityType","SearchType"],"struct":["SemanticSearchRequest","SemanticSearchResult"]};
