@@ -8,6 +8,7 @@ This directory holds cross-cutting technical architecture documents, frontend en
 | :--- | :--- |
 | [keycloak-service-auth-contract.md](./keycloak-service-auth-contract.md) | `agent-as-data-api` JWKS verification, domain client roles, and `agent-as-data-sa` M2M credentials. |
 | [ui-nested-routing-standard.md](./ui-nested-routing-standard.md) | Angular Master-Detail nested routing architecture (`<router-outlet>`, deep-linking, and layout/selection isolation). |
+| [ci-cd-workflow-patterns.md](./ci-cd-workflow-patterns.md) | PR vs. Merge Queue CI/CD split, `.yaml` naming, Helm OCI push, Docker GHA cache, and `polecatworks-runner` Garden setup. |
 
 ## Canonical Cross-Repo Contracts (Owned Elsewhere)
 - **Keycloak OIDC & Realm Claims**: Owned by `PolecatWorks/Mfe-shell` (`spec/architecture/keycloak-oidc-and-claims-contract.md`).
