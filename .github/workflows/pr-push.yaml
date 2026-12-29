@@ -1,39 +1,11 @@
-# Test BE and FE and Helm. These are the cheap tests that are run ahead of the expensive tests (via group_merge)
----
 name: CI
 
 on:
   pull_request:
     branches: [main]
-  merge_group:
-    branches: [main]
 
 jobs:
-  detect-changes:
-    runs-on: ubuntu-24.04
-    outputs:
-      backend: ${{ steps.filter.outputs.backend }}
-      frontend: ${{ steps.filter.outputs.frontend }}
-      helm: ${{ steps.filter.outputs.helm }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            backend:
-              - 'aad-be-container/**'
-              - '.github/workflows/pr-push.yaml'
-            frontend:
-              - 'aad-fe-container/**'
-              - '.github/workflows/pr-push.yaml'
-            helm:
-              - 'charts/**'
-              - '.github/workflows/pr-push.yaml'
-
   backend-test:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.backend == 'true'
     uses: polecatworks/ci-workflows/.github/workflows/rust-pr-push.yml@main
     with:
       working_dir: aad-be-container
@@ -41,16 +13,12 @@ jobs:
       postgres_db: agent_as_data_test
 
   frontend-test:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.frontend == 'true'
     uses: polecatworks/ci-workflows/.github/workflows/node-pr-push.yml@main
     with:
       working_dir: aad-fe-container
       test_command: "npm run test -- --watch=false --browsers=ChromeHeadless"
 
   helm-test:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.helm == 'true'
     uses: polecatworks/ci-workflows/.github/workflows/helm-pr-push.yml@main
     with:
       chart_path: charts/agent-as-data
