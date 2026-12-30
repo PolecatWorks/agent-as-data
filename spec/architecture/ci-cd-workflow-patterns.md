@@ -6,14 +6,15 @@ This document captures the canonical CI/CD workflow conventions for **agent-as-d
 
 ```mermaid
 flowchart LR
-    PR["Pull Request (pr-push.yaml)"] -->|"backend-test / frontend-test / helm-test"| Gate["Branch Ruleset (GitHub Actions)"]
-    Gate -->|"All checks pass"| MQ["Merge Queue (publish.yaml)"]
-    MQ -->|"Docker + Helm + Garden Integration"| Main["main"]
+    PR["Pull Request (pr-push.yaml + merge_group.yaml)"] -->|"*/ tests-complete"| Gate["Branch Ruleset (GitHub Actions)"]
+    Gate -->|"All checks pass"| MQ["Merge Queue (pr-push.yaml + merge_group.yaml)"]
+    MQ -->|"Docker + Helm + Garden Integration"| Main["main (merge_branch.yaml)"]
 ```
 
-- **File Naming**: All workflow files in `.github/workflows/` use `.yaml` (e.g., `pr-push.yaml`, `publish.yaml`, `helm-release.yaml`).
-- **PR (`pr-push.yaml`)**: Runs `detect-changes` and executes only fast checks (`backend-test`, `frontend-test`, `helm-test`).
-- **Merge Queue (`merge_group` / `publish.yaml`)**: Builds Docker images (with in-Docker tests), packages & pushes Helm charts to GHCR OCI, and runs Garden integration tests on `polecatworks-runner`.
+- **File Naming**: All workflow files in `.github/workflows/` use `.yaml` (`pr-push.yaml`, `merge_group.yaml`, `merge_branch.yaml`, `release.yaml`, `prune.yaml`).
+- **PR (`pr-push.yaml` + `merge_group.yaml`)**: Both trigger on `pull_request` and `merge_group`. `pr-push.yaml` runs fast unit/lint checks (`backend-test`, `frontend-test`, `helm-test`); `merge_group.yaml` skips heavy builds/integration on `pull_request` while still reporting `tests-complete`.
+- **Merge Queue (`merge_group.yaml`)**: Builds Docker images (with in-Docker tests), packages & pushes Helm charts to GHCR OCI, and runs Garden integration tests on `polecatworks-runner`.
+- **Post-Merge (`merge_branch.yaml`)**: Retags Docker images to `:main` / `:latest`, sets up `kubectl` (`azure/setup-kubectl@v4`) + kubeconfig for `rollout-dev`, and updates FluxCD manifests.
 
 ## Key Operational Rules
 
