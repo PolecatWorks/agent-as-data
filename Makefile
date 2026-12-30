@@ -96,6 +96,9 @@ aad-be-migrate:
 	DATABASE_URL="$(DATABASE_URL)" \
 	cargo run -- migrate
 
+lint:
+	cd aad-be-container && cargo fmt --check && cargo clippy --all-targets -- -D warnings
+
 aad-be-test:
 	cd aad-be-container && cargo clippy --all-targets -- -D warnings
 	cd aad-be-container && cargo test
