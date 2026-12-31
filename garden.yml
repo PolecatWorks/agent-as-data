@@ -190,9 +190,9 @@ spec:
     - "/bin/bash"
     - "-c"
     - |
-      BACKEND_SHA=$(git log -1 --format=%H -- aad-be-container/ .github/workflows/aad-be-docker-publish.yml)
-      MAIN_SHA=$(git log -1 --format=%H origin/main -- aad-be-container/ .github/workflows/aad-be-docker-publish.yml 2>/dev/null || echo "")
-      HAS_UNCOMMITTED=$(git status --porcelain -- aad-be-container/ .github/workflows/aad-be-docker-publish.yml)
+      BACKEND_SHA=$(git log -1 --format=%H -- aad-be-container/ .github/workflows/merge_group.yaml)
+      MAIN_SHA=$(git log -1 --format=%H origin/main -- aad-be-container/ .github/workflows/merge_group.yaml 2>/dev/null || echo "")
+      HAS_UNCOMMITTED=$(git status --porcelain -- aad-be-container/ .github/workflows/merge_group.yaml)
       IMAGE="ghcr.io/polecatworks/agent-as-data-be"
       if { [ -n "$HAS_UNCOMMITTED" ] || [ "$BACKEND_SHA" != "$MAIN_SHA" ]; } && [ -n "$BACKEND_SHA" ] && docker manifest inspect "$IMAGE:sha-$BACKEND_SHA" >/dev/null 2>&1; then
         TAG="sha-$BACKEND_SHA"
@@ -218,9 +218,9 @@ spec:
     - "/bin/bash"
     - "-c"
     - |
-      FRONTEND_SHA=$(git log -1 --format=%H -- aad-fe-container/ .github/workflows/aad-fe-docker-publish.yml)
-      MAIN_SHA=$(git log -1 --format=%H origin/main -- aad-fe-container/ .github/workflows/aad-fe-docker-publish.yml 2>/dev/null || echo "")
-      HAS_UNCOMMITTED=$(git status --porcelain -- aad-fe-container/ .github/workflows/aad-fe-docker-publish.yml)
+      FRONTEND_SHA=$(git log -1 --format=%H -- aad-fe-container/ .github/workflows/merge_group.yaml)
+      MAIN_SHA=$(git log -1 --format=%H origin/main -- aad-fe-container/ .github/workflows/merge_group.yaml 2>/dev/null || echo "")
+      HAS_UNCOMMITTED=$(git status --porcelain -- aad-fe-container/ .github/workflows/merge_group.yaml)
       IMAGE="ghcr.io/polecatworks/agent-as-data-fe"
       if { [ -n "$HAS_UNCOMMITTED" ] || [ "$FRONTEND_SHA" != "$MAIN_SHA" ]; } && [ -n "$FRONTEND_SHA" ] && docker manifest inspect "$IMAGE:sha-$FRONTEND_SHA" >/dev/null 2>&1; then
         TAG="sha-$FRONTEND_SHA"
