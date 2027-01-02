@@ -6,9 +6,7 @@ variables:
   pr-number: ${local.env.PR_NUMBER || "local"}
   kube-context: "${local.env.GARDEN_KUBECONTEXT || (local.env.CI == 'true' ? 'local' : 'kubernetes-admin@kubernetes')}"
   aad-be-image: ${local.env.AAD_BE_IMAGE || "ghcr.io/polecatworks/agent-as-data-be"}
-  aad-be-tag: ${local.env.AAD_BE_TAG || "main"}
   aad-fe-image: ${local.env.AAD_FE_IMAGE || "ghcr.io/polecatworks/agent-as-data-fe"}
-  aad-fe-tag: ${local.env.AAD_FE_TAG || "main"}
 
 providers:
   - name: kubernetes
@@ -191,14 +189,13 @@ spec:
     - "-c"
     - |
       BACKEND_SHA=$(git log -1 --format=%H -- aad-be-container/ .github/workflows/aad-be-docker-publish.yml)
-      MAIN_SHA=$(git log -1 --format=%H origin/main -- aad-be-container/ .github/workflows/aad-be-docker-publish.yml 2>/dev/null || echo "")
-      HAS_UNCOMMITTED=$(git status --porcelain -- aad-be-container/ .github/workflows/aad-be-docker-publish.yml)
-      IMAGE="ghcr.io/polecatworks/agent-as-data-be"
-      if { [ -n "$HAS_UNCOMMITTED" ] || [ "$BACKEND_SHA" != "$MAIN_SHA" ]; } && [ -n "$BACKEND_SHA" ] && docker manifest inspect "$IMAGE:sha-$BACKEND_SHA" >/dev/null 2>&1; then
-        TAG="sha-$BACKEND_SHA"
-      else
-        TAG="main"
+      if [ -z "$BACKEND_SHA" ]; then
+        echo "Error: could not determine BACKEND_SHA" >&2
+        exit 1
       fi
+      IMAGE="ghcr.io/polecatworks/agent-as-data-be"
+      TAG="sha-$BACKEND_SHA"
+      echo "Using backend image: $IMAGE:$TAG"
       if [ -n "$GARDEN_ACTION_OUTPUTS_JSON_PATH" ]; then
         echo "{\"image\": \"$IMAGE\", \"tag\": \"$TAG\"}" > "$GARDEN_ACTION_OUTPUTS_JSON_PATH"
       elif [ -n "$GARDEN_ACTION_JSON_OUTPUTS_PATH" ]; then
@@ -219,14 +216,13 @@ spec:
     - "-c"
     - |
       FRONTEND_SHA=$(git log -1 --format=%H -- aad-fe-container/ .github/workflows/aad-fe-docker-publish.yml)
-      MAIN_SHA=$(git log -1 --format=%H origin/main -- aad-fe-container/ .github/workflows/aad-fe-docker-publish.yml 2>/dev/null || echo "")
-      HAS_UNCOMMITTED=$(git status --porcelain -- aad-fe-container/ .github/workflows/aad-fe-docker-publish.yml)
-      IMAGE="ghcr.io/polecatworks/agent-as-data-fe"
-      if { [ -n "$HAS_UNCOMMITTED" ] || [ "$FRONTEND_SHA" != "$MAIN_SHA" ]; } && [ -n "$FRONTEND_SHA" ] && docker manifest inspect "$IMAGE:sha-$FRONTEND_SHA" >/dev/null 2>&1; then
-        TAG="sha-$FRONTEND_SHA"
-      else
-        TAG="main"
+      if [ -z "$FRONTEND_SHA" ]; then
+        echo "Error: could not determine FRONTEND_SHA" >&2
+        exit 1
       fi
+      IMAGE="ghcr.io/polecatworks/agent-as-data-fe"
+      TAG="sha-$FRONTEND_SHA"
+      echo "Using frontend image: $IMAGE:$TAG"
       if [ -n "$GARDEN_ACTION_OUTPUTS_JSON_PATH" ]; then
         echo "{\"image\": \"$IMAGE\", \"tag\": \"$TAG\"}" > "$GARDEN_ACTION_OUTPUTS_JSON_PATH"
       elif [ -n "$GARDEN_ACTION_JSON_OUTPUTS_PATH" ]; then
