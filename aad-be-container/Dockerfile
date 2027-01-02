@@ -1,3 +1,4 @@
+# Build trigger: 2026-12-31
 FROM lukemathwalker/cargo-chef:latest-rust-1-bookworm AS chef
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \

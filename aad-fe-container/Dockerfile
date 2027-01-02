@@ -1,3 +1,4 @@
+# Build trigger: 2027-01-02
 # Stage 1: Build the Angular application
 FROM node:22-alpine AS build
 
